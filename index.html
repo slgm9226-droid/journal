@@ -160,6 +160,8 @@ ul.list .item[aria-current=true]{background:var(--pale);border-radius:10px}
 .ref-text button{min-height:36px;font-size:13px}
 .week-prev{margin:6px 0 0;font-size:13px}.week-prev button{min-height:30px;font-size:12px;padding:2px 10px;margin-left:4px}
 .chips .more{background:transparent;border-style:dashed}
+.overlap-warn{margin:6px 0 0;padding:10px 12px;border-radius:10px;background:#fff4d6;border:1px solid #f0c24b;color:#5b4200;font-size:14px}
+.overlap-warn .linkish{background:none;border:0;padding:0;min-height:0;color:#1f5b6b;text-decoration:underline;font:inherit;cursor:pointer}
 .new-row-label{margin:2px 0 8px;color:var(--muted);font-size:14px;font-weight:700}
 .tabs{gap:6px;margin:12px 0 0}.tabs+.tabs{margin-top:8px}
 .tabs button{min-height:36px;padding:4px 12px;font-size:13px;border-radius:999px}
@@ -325,7 +327,29 @@ function missing(r){
   if (!r.result.trim() && !r.pendingResult) m.push(["result","결과"]);
   return m;
 }
+/* 같은 사람의 같은 날 기록 중 시간이 겹치는 것 (주간업무일지 제외). 경고만 하고 저장은 막지 않습니다. */
+function span(r){
+  const s = toMin(r.start), e = toMin(r.end); if (s === null || e === null) return null;
+  return [s, e > s ? e : e + 1440];
+}
+function overlapsOf(r){
+  if (!r || isWeek(r) || !weekday(r.date)) return [];
+  const a = span(r); if (!a) return [];
+  const prevDay = addDays(r.date, -1);
+  return S.items.map(it => it.rec).filter(o => o.id !== r.id && o.status !== "deleted" && !isWeek(o) && o.owner === r.owner && (o.date === r.date || o.date === prevDay)).filter(o => {
+    const b = span(o); if (!b) return false;
+    const off = o.date === r.date ? 0 : -1440;
+    return a[0] < b[1] + off && b[0] + off < a[1];
+  }).sort((x,y) => (x.date+x.start).localeCompare(y.date+y.start));
+}
+const overlapLabel = o => mmdd(o.date)+" "+o.start+"~"+o.end+" "+(isEdu(o) ? (o.program || o.place) : (o.client || o.place) || "")+" "+K(o).name;
 function warnings(r){
+  const w = warningsBase(r);
+  const ov = overlapsOf(r);
+  if (ov.length) w.push("시간 겹침: "+ov.slice(0,3).map(o => overlapLabel(o).replace(/\s+/g," ").trim()).join(", ")+(ov.length > 3 ? " 외 "+(ov.length-3)+"건" : "")+" 기록과 시간이 겹칩니다");
+  return w;
+}
+function warningsBase(r){
   const w = [];
   if (isWeek(r)) return w;
   if (isEdu(r)) {
@@ -601,7 +625,7 @@ function listHTML(){
       const r = it.rec; const miss = missing(r);
       const chip = it.theirs ? '<span class="chip warn">비교 필요</span>' : r.needsCorrection ? '<span class="chip warn">수정 반영 필요</span>' :
         '<span class="chip '+r.status+'">'+STATUS[r.status]+(r.status==="draft" && miss.length ? " "+miss.length : "")+'</span>';
-      const sub = isWeek(r) ? [mmdd(r.date)+"~"+mmdd(addDays(r.date||"2000-01-03",6)), DAY_KEYS.filter(k => r[k].trim()).length+"일 작성", r.owner !== S.settings.name ? r.owner : "", it.dirty ? "저장 대기" : ""].filter(Boolean).join(" · ") : [r.date ? r.date.slice(5).replace("-","/")+"("+weekday(r.date)+")" : "", r.start && r.end ? r.start+"~"+r.end : "", isEdu(r) ? r.etcType : r.division, isEdu(r) ? (splitNames(r.students).length ? splitNames(r.students).length+"명" : "") : r.area, r.owner !== S.settings.name ? r.owner : "", it.dirty ? "저장 대기" : ""].filter(Boolean).join(" · ") + (r.status === "draft" && miss.length && !it.theirs ? "\n남은 항목: " + miss.map(m => m[1]).join(", ") : "");
+      const sub = isWeek(r) ? [mmdd(r.date)+"~"+mmdd(addDays(r.date||"2000-01-03",6)), DAY_KEYS.filter(k => r[k].trim()).length+"일 작성", r.owner !== S.settings.name ? r.owner : "", it.dirty ? "저장 대기" : ""].filter(Boolean).join(" · ") : [r.date ? r.date.slice(5).replace("-","/")+"("+weekday(r.date)+")" : "", r.start && r.end ? r.start+"~"+r.end : "", isEdu(r) ? r.etcType : r.division, isEdu(r) ? (splitNames(r.students).length ? splitNames(r.students).length+"명" : "") : r.area, overlapsOf(r).length ? "⚠ 시간 겹침" : "", r.owner !== S.settings.name ? r.owner : "", it.dirty ? "저장 대기" : ""].filter(Boolean).join(" · ") + (r.status === "draft" && miss.length && !it.theirs ? "\n남은 항목: " + miss.map(m => m[1]).join(", ") : "");
       return '<li><button type="button" class="item" data-open="'+esc(r.id)+'" aria-current="'+(view.id===r.id)+'"><span><span class="kind-mini kind-'+kindOf(r)+'">'+K(r).name+'</span> '+(isWeek(r) ? esc(mmdd(r.date)+"("+weekday(r.date)+") 주 주간업무일지") : isEdu(r) ? esc(r.program || r.group || r.place || "제목 없는 기록")+(r.group && r.program ? " · "+esc(r.group) : "") : esc(r.client || r.place || r.content.slice(0,24) || "제목 없는 기록")+(r.place && r.client ? " · "+esc(r.place) : ""))+'</span>'+chip+'<small>'+esc(sub)+'</small></button></li>';
     }).join("")+'</ul>' : (view.filter==="active" && !visibleItems().length ? '<div class="empty"><p style="margin:0 0 10px">아직 기록이 없습니다. 통역·상담·수어교육·기타프로그램이 끝나면 위의 <b>새 기록</b> 단추에서 종류를 골라 기록하세요.</p><button type="button" id="first-help">사용방법 보기</button></div>' :
       '<p class="empty">'+(view.filter==="active" ? "진행 중인 기록이 없습니다." : "입력 완료한 기록이 없습니다.")+'</p>'));
@@ -661,7 +685,7 @@ function eduEditHTML(item){
   '<label class="f">'+L.person+'<input name="interpreter" maxlength="20" value="'+esc(r.interpreter)+'"></label></div>'+
   '<div class="row times"><div><label class="f" for="t-start">시작</label><div class="time"><input id="t-start" type="time" name="start" value="'+esc(r.start)+'"><button type="button" data-now="start">지금</button></div></div>'+
   '<div><label class="f" for="t-end">종료</label><div class="time"><input id="t-end" type="time" name="end" value="'+esc(r.end)+'"><button type="button" data-now="end">지금</button></div></div></div>'+
-  '<p class="calc" id="calc"></p>'+
+  '<p class="calc" id="calc"></p><p class="overlap-warn" id="overlap" role="status" hidden></p>'+
   '<label class="f">'+L.place+'<input name="place" maxlength="80" value="'+esc(r.place)+'"></label>'+
   '<div class="chips small" style="margin-top:6px">'+places.map(p => '<button type="button" data-set="place" data-value="'+esc(p)+'">'+esc(p)+'</button>').join("")+'</div>'+
   '<h3>'+L.name+'</h3>'+
@@ -795,7 +819,7 @@ function editHTML(item){
   '<label class="f">'+L.person+'<input name="interpreter" maxlength="20" value="'+esc(r.interpreter)+'"></label></div>'+
   '<div class="row times"><div><label class="f" for="t-start">시작</label><div class="time"><input id="t-start" type="time" name="start" value="'+esc(r.start)+'"><button type="button" data-now="start">지금</button></div></div>'+
   '<div><label class="f" for="t-end">종료</label><div class="time"><input id="t-end" type="time" name="end" value="'+esc(r.end)+'"><button type="button" data-now="end">지금</button></div></div></div>'+
-  '<p class="calc" id="calc"></p>'+
+  '<p class="calc" id="calc"></p><p class="overlap-warn" id="overlap" role="status" hidden></p>'+
   '<label class="f">장소<input name="place" maxlength="80" value="'+esc(r.place)+'"></label>'+
   '<div class="chips small" style="margin-top:6px">'+places.map(p => '<button type="button" data-set="place" data-value="'+esc(p)+'">'+esc(p)+'</button>').join("")+'</div>'+
   '<h3>의뢰</h3>'+
@@ -857,6 +881,9 @@ function bindEdit(item){
     if (area) { const sug = r.area ? "" : suggestArea(r); area.innerHTML = chipsHTML("area", false, sug, r); area.querySelectorAll("[data-chip]").forEach(b => b.setAttribute("aria-pressed", String(r.area === b.dataset.value))); }
     for (const key of [...Object.keys(PEOPLE), "students"]) { const box = $("#people-"+key); if (!box) continue; const typed = box.querySelector("input")?.value || ""; const had = box.contains(document.activeElement) && document.activeElement.matches("[data-person-input]"); box.innerHTML = peopleHTML(r, key); const inp = box.querySelector("input"); inp.value = typed; if (had) inp.focus(); }
     const rc = $("#result-count"); if (rc) rc.textContent = r.result.length + " / " + LIMIT.result + "자"; if (rc) rc.className = "counter" + (r.result.length > LIMIT.result ? " over" : "");
+    const ovEl = $("#overlap");
+    if (ovEl) { const ov = overlapsOf(r); ovEl.hidden = !ov.length;
+      ovEl.innerHTML = ov.length ? '<b>⚠ 시간이 겹칩니다.</b> '+ov.map(o => '<button type="button" class="linkish" data-gooverlap="'+esc(o.id)+'">'+esc(overlapLabel(o))+'</button>').join(", ")+'<br><span class="muted">시각이 맞는지 확인하세요. 맞으면 그대로 저장해도 됩니다.</span>' : ""; }
     const miss = missing(r), warn = warnings(r);
     $("#state").innerHTML = miss.length ? '<button type="button" class="missing" id="jump">남은 항목 '+miss.length+'개: '+esc(miss.map(m => m[1]).join(", "))+' →</button>' :
       '<div class="complete">모든 필수 항목 입력 · '+(r.status === "done" ? (r.needsCorrection ? "입력 완료 건 수정됨 (기존 시스템 반영 필요)" : "입력 완료") : "입력 대기")+(warn.length ? '<br><span style="font-weight:500">'+esc(warn.join(" · "))+'</span>' : "")+'</div>';
@@ -912,6 +939,7 @@ function bindEdit(item){
       if (!hasContent(item)) S.items = S.items.filter(it => it !== item);
       go("edit", b.dataset.openweek); return;
     }
+    if (b.dataset.gooverlap) { const id = b.dataset.gooverlap; if (findItem(id)) { if (!hasContent(item)) S.items = S.items.filter(it => it !== item); go(wide() ? "detail" : "edit", id); } return; }
     if (b.dataset.refidx) { item.refIdx = +b.dataset.refidx; render(false); $(".ref-box")?.setAttribute("open",""); return; }
     if (b.dataset.refcopy) {
       const src = findItem(b.dataset.from)?.rec, k = b.dataset.refcopy; if (!src) return;
