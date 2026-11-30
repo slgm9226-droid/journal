@@ -4,7 +4,7 @@ var F=document.transForm;
 var APP=(document.currentScript&&document.currentScript.src)?new URL(document.currentScript.src).origin:"*";
 var path=location.pathname,pageKind=/week_form\.php/.test(path)?"week":/edu2_form\.php/.test(path)?"program":/edu_form\.php/.test(path)?"edu":/trans_form\.php/.test(path)?((F&&F.doc_type&&F.doc_type.value==="C")?"counsel":"trans"):"";
 var KN={trans:"통역",counsel:"상담",edu:"수어교육",program:"기타프로그램",week:"주간업무일지"},KS={trans:"통역관리",counsel:"상담관리",edu:"수어교육관리",program:"기타프로그램관리",week:"주간업무관리"};
-if(!F||!pageKind){alert("기존 통역·상담·수어교육·기타프로그램·주간업무일지의 작성 화면에서 눌러 주세요.");return;}
+if(!F||!pageKind){if(/\/trans_admin\//.test(path)){importPanel();return;}alert("기존 통역·상담·수어교육·기타프로그램·주간업무일지의 작성 화면에서 눌러 주세요.");return;}
 if((F.trans_seq&&F.trans_seq.value)||(F.edu_seq&&F.edu_seq.value)){alert("이미 등록된 기록 화면입니다. ‘신규등록’ 화면에서 사용하세요.");return;}
 var old=document.getElementById("ksl-fill");if(old)old.remove();
 var box=document.createElement("div");box.id="ksl-fill";
@@ -15,6 +15,43 @@ var ta=box.querySelector("textarea"),out=box.querySelector(".ksl-out");ta.focus(
 box.querySelector(".ksl-close").onclick=function(){box.remove();};
 ta.addEventListener("paste",function(e){var t=(e.clipboardData||window.clipboardData).getData("text");e.preventDefault();run(t);});
 ta.addEventListener("input",function(){if(ta.value.trim().charAt(0)==="{")run(ta.value);});
+function importPanel(){
+var old2=document.getElementById("ksl-fill");if(old2)old2.remove();
+var bx=document.createElement("div");bx.id="ksl-fill";
+bx.style.cssText="position:fixed;right:14px;bottom:14px;z-index:2147483647;width:360px;max-height:60vh;overflow:auto;background:#fff;color:#172847;border:3px solid #1f5b6b;border-radius:12px;padding:14px;font:14px/1.55 'Malgun Gothic',sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3);text-align:left";
+var canSend=!!(window.opener&&!window.opener.closed&&APP!=="*");
+bx.innerHTML="<b style='font-size:16px'>지난 기록 가져오기</b><p style='margin:6px 0'>최근 <b>수어교육·기타프로그램</b> 각 40건과 <b>주간업무일지</b> 30주를 읽어서 업무일지 앱에 참고용으로 보냅니다. 협회 시스템에는 아무것도 바꾸지 않습니다.</p>"+
+ (canSend?"<p><button type='button' class='ksl-go' style='font-weight:700;padding:6px 14px'>가져오기 시작</button></p>":"<p style='color:#a02424'>업무일지 앱(PC) 처음 화면의 <b>협회 목록 열기</b> 단추로 이 화면을 열어야 앱으로 보낼 수 있습니다.</p>")+
+ "<div class='ksl-prog'></div><p style='margin:8px 0 0;text-align:right'><button type='button' class='ksl-close'>닫기</button></p>";
+document.body.appendChild(bx);
+bx.querySelector(".ksl-close").onclick=function(){bx.remove();};
+var prog=bx.querySelector(".ksl-prog"),go=bx.querySelector(".ksl-go");
+window.addEventListener("message",function(ev){if(ev.origin!==APP||!ev.data||ev.data.k!=="ksl-import-done")return;prog.innerHTML="<p style='color:#11634d'><b>앱에 "+ev.data.added+"건을 넣었습니다.</b>"+(ev.data.skipped?" (이미 있던 "+ev.data.skipped+"건 제외)":"")+" 이 창은 닫아도 됩니다.</p>";});
+if(!go)return;
+go.onclick=function(){go.disabled=true;
+ var getDoc=function(u){return fetch(u,{credentials:"same-origin"}).then(function(r){return r.text();}).then(function(t){return new DOMParser().parseFromString(t,"text/html");});};
+ var ids=function(u,n){return getDoc(u).then(function(d){var m=d.documentElement.innerHTML.match(/_detail\('(\d+)'\)/g)||[];return m.map(function(x){return x.replace(/\D/g,"");});}).catch(function(){return [];});};
+ var lists=[["edu","edu_list.php?",40,"edu_form.php?doc_type=R&page=1&modify="],["program","edu2_list.php?",40,"edu2_form.php?doc_type=R&page=1&modify="],["week","week_list.php?doc_type=C&",30,"week_form.php?doc_type=C&page=1&modify="]];
+ var jobs=[];prog.innerHTML="<p>목록을 읽는 중…</p>";
+ Promise.all(lists.map(function(L){return Promise.all([ids(L[1]+"page=1"),ids(L[1]+"page=2")]).then(function(r){var seen={},a=[];r[0].concat(r[1]).forEach(function(i){if(!seen[i]){seen[i]=1;a.push(i);}});a.slice(0,L[2]).forEach(function(i){jobs.push([L[0],i,L[3]+i]);});});})).then(function(){
+  var items=[],done=0,fail=0,idx=0;
+  var val=function(F,n){var e=F.elements[n];return e&&e.value!=null?String(e.value).trim():"";};
+  var one=function(j){return getDoc(j[2]).then(function(d){var F=d.forms.transForm;if(!F){fail++;return;}
+   if(j[0]==="week"){var days=[];for(var i=1;i<=7;i++)days.push(val(F,"etc_content_"+i));items.push({kind:"week",sysId:"week:"+j[1],date:val(F,"report_dt").slice(0,10),days:days});return;}
+   var st=[].slice.call(F.querySelectorAll("[name='visitPersonNm[]']")).map(function(e){return e.value.trim();}).filter(Boolean);
+   var et=F.querySelector("[name=etc_type]:checked");var p2=function(n){var v=val(F,n);return v.length===1?"0"+v:v;};
+   items.push({kind:j[0],sysId:j[0]+":"+j[1],teacher:val(F,"teacher_nm"),program:val(F,"lecture_nm"),group:val(F,"location_grp_nm"),aidTeacher:val(F,"aid_teacher_nm"),date:val(F,"edu_dt").slice(0,10),
+    start:val(F,"start_time_1")?p2("start_time_1")+":"+p2("start_time_2"):"",end:val(F,"end_time_1")?p2("end_time_1")+":"+p2("end_time_2"):"",place:val(F,"edu_place"),etcType:et?et.value:"",students:st,content:val(F,"edu_content"),result:val(F,"evaluation")});
+  }).catch(function(){fail++;}).then(function(){done++;prog.innerHTML="<p>기록을 읽는 중… "+done+" / "+jobs.length+"</p>";});};
+  var worker=function(){if(idx>=jobs.length)return Promise.resolve();var j=jobs[idx++];return one(j).then(worker);};
+  return Promise.all([worker(),worker(),worker(),worker()]).then(function(){
+   if(!items.length){prog.innerHTML="<p style='color:#a02424'>가져올 기록을 찾지 못했습니다. 로그인되어 있는지 확인하세요.</p>";go.disabled=false;return;}
+   try{window.opener.postMessage({k:"ksl-import",v:1,items:items},APP);prog.innerHTML="<p>"+items.length+"건을 앱으로 보냈습니다"+(fail?" (읽지 못한 "+fail+"건 제외)":"")+". 앱 화면을 확인하세요.</p>";}
+   catch(x){prog.innerHTML="<p style='color:#a02424'>앱으로 보내지 못했습니다. 앱 창이 열려 있는지 확인하세요.</p>";go.disabled=false;}
+  });
+ });
+};
+}
 function h(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function run(t){
 var d;try{d=JSON.parse(t);}catch(x){out.innerHTML="<p style='color:#a02424'>업무일지 앱의 ‘입력값 복사’로 복사한 내용이 아닙니다.</p>";return;}

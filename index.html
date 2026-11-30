@@ -151,6 +151,15 @@ ul.list .item[aria-current=true]{background:var(--pale);border-radius:10px}
 .week-day.today{background:linear-gradient(90deg,#f1f7f9,transparent);margin:0 -12px;padding:12px 12px 4px;border-radius:10px}
 .week-date{font-weight:800}.week-auto{margin:2px 0 6px;color:var(--muted);font-size:13px}
 .week-day textarea{min-height:58px;width:100%;box-sizing:border-box}
+.ref-panel{margin-bottom:12px}.ref-list{display:grid;gap:8px}
+.ref-card{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line,#d5dbe1);border-left:5px solid var(--k-edu);border-radius:10px;padding:10px 12px;min-height:52px;font-size:15px}
+.ref-card small{display:block;color:var(--muted);font-weight:500;margin-top:2px}
+.ref-box{margin:14px 0 4px;border:1px solid var(--line,#d5dbe1);border-radius:12px;background:#f8fafb;padding:8px 12px}
+.ref-box summary{font-weight:800;min-height:36px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.ref-meta{margin:6px 0;color:var(--muted);font-size:13px}.ref-text{margin:8px 0}.ref-text p{white-space:pre-wrap;margin:4px 0 6px;background:#fff;border-radius:8px;padding:8px;border:1px solid var(--line,#e3e7eb)}
+.ref-text button{min-height:36px;font-size:13px}
+.week-prev{margin:6px 0 0;font-size:13px}.week-prev button{min-height:30px;font-size:12px;padding:2px 10px;margin-left:4px}
+.chips .more{background:transparent;border-style:dashed}
 .new-row-label{margin:2px 0 8px;color:var(--muted);font-size:14px;font-weight:700}
 .tabs{gap:6px;margin:12px 0 0}.tabs+.tabs{margin-top:8px}
 .tabs button{min-height:36px;padding:4px 12px;font-size:13px;border-radius:999px}
@@ -283,7 +292,7 @@ function normalize(v){
   for (const k of Object.keys(r)) if (typeof r[k] === "string") r[k] = r[k].slice(0,4000);
   return r;
 }
-function blankRecordShape(){ return {id:"",kind:"trans",w1:"",w2:"",w3:"",w4:"",w5:"",w6:"",w7:"",consultType:"",aidTeacher:"",group:"",etcType:"",students:"",owner:"",status:"draft",interpreter:"",date:"",start:"",end:"",place:"",program:"",division:"",request:"",targets:[],method:"",area:"",client:"",content:"",result:"",pendingResult:false,deafNames:"",hearingNames:"",needsCorrection:false,created:"",updated:"",rev:""}; }
+function blankRecordShape(){ return {id:"",kind:"trans",sysId:"",w1:"",w2:"",w3:"",w4:"",w5:"",w6:"",w7:"",consultType:"",aidTeacher:"",group:"",etcType:"",students:"",owner:"",status:"draft",interpreter:"",date:"",start:"",end:"",place:"",program:"",division:"",request:"",targets:[],method:"",area:"",client:"",content:"",result:"",pendingResult:false,deafNames:"",hearingNames:"",needsCorrection:false,created:"",updated:"",rev:""}; }
 function missing(r){
   const m = [];
   const L = K(r);
@@ -635,14 +644,16 @@ function recentValues(key, limit=6){
 }
 function hasContent(item){ if (isWeek(item.rec)) return !!(item.dirty || item.base); return item.dirty || item.base || item.rec.content || item.rec.place || item.rec.client; }
 function eduEditHTML(item){
-  const r = item.rec; const L = K(r); const fresh = !hasContent(item);
-  const recent = S.items.filter(it => it !== item && it.rec.owner === S.settings.name && it.rec.status !== "deleted" && it.rec.kind === r.kind && (it.rec.program || it.rec.group)).sort((a,b) => b.rec.updated.localeCompare(a.rec.updated)).slice(0,8);
+  const r = item.rec; const L = K(r); const fresh = !hasContent(item) || !r.program;
+  const classes = eduClasses(item).slice(0,6);
   const places = [...new Set(["센터", ...recentValues("place")])].slice(0,7);
   const lectures = recentValues("program");
   return '<h2 tabindex="-1" class="sr">'+L.name+' 기록 작성</h2>'+
   '<div class="sticky-top" id="state"></div>'+
-  (fresh && recent.length ? '<details class="panel" style="margin-bottom:12px"><summary style="font-weight:700;min-height:40px;cursor:pointer">이전 기록에서 불러오기 (같은 '+L.lecture+')</summary><p class="muted">'+L.lecture+'·단체명·장소·보조강사·'+(r.kind === "program" ? "구분·" : "")+L.people+'을 가져옵니다. 날짜·시간·내용·평가는 가져오지 않습니다.</p><div class="chips small">'+
-    recent.map(it => '<button type="button" data-copyfrom="'+esc(it.rec.id)+'">'+esc([it.rec.program, it.rec.group].filter(Boolean).join(" · "))+' <span class="muted">'+esc(it.rec.date.slice(5))+'</span></button>').join("")+'</div></details>' : "")+
+  (fresh && classes.length ? '<section class="panel ref-panel" aria-labelledby="ref-h"><h3 id="ref-h" style="margin-top:0">지난 기록에서 불러오기</h3><p class="muted" style="margin-top:0">'+L.lecture+'·단체명·장소·시간·보조강사·'+(r.kind === "program" ? "구분·" : "")+L.people+'을 그대로 가져옵니다. 날짜는 오늘로, 내용·평가는 아래에서 지난 기록을 보며 적습니다.</p><div class="ref-list">'+
+    classes.map(it => { const c = it.rec; return '<button type="button" class="ref-card" data-copyfrom="'+esc(c.id)+'"><b>'+esc(c.program || c.group)+'</b>'+(c.group && c.program ? ' <span class="muted">· '+esc(c.group)+'</span>' : "")+
+      '<small>최근 '+esc(mmdd(c.date)+"("+weekday(c.date)+")")+(c.start ? " "+esc(c.start+"~"+c.end) : "")+(c.place ? " · "+esc(c.place) : "")+(splitNames(c.students).length ? " · "+L.people+" "+splitNames(c.students).length+"명" : "")+'</small></button>'; }).join("")+
+  '</div></section>' : "")+
   '<form id="ed" class="panel" autocomplete="off" novalidate>'+
   kindSwitchHTML(r)+
   '<h3 style="margin-top:0">언제 · 어디서</h3>'+
@@ -659,6 +670,7 @@ function eduEditHTML(item){
   (r.kind === "program" ? '<fieldset><legend id="lg-etcType" class="req">구분</legend>'+chipsHTML("etcType",false,"",r)+'</fieldset>' : "")+
   '<label class="f">단체명 <span class="muted">(선택)</span><input name="group" maxlength="60" value="'+esc(r.group)+'"></label>'+
   '<label class="f">보조강사명 <span class="muted">(선택)</span><input name="aidTeacher" maxlength="60" value="'+esc(r.aidTeacher)+'"></label>'+
+  eduRefHTML(item)+
   '<label class="f">'+L.content+'<textarea name="content" maxlength="4000" placeholder="'+esc(L.contentPh)+'">'+esc(r.content)+'</textarea></label>'+
   '<label class="f">평가 <span class="muted">(선택)</span><textarea name="result" maxlength="2000" placeholder="예) 참여도가 높았음">'+esc(r.result)+'</textarea></label>'+
   '<h3>'+L.people+' <span class="muted" style="font-weight:500">(선택)</span></h3>'+
@@ -667,6 +679,31 @@ function eduEditHTML(item){
   '</form>'+
   '<div class="bottom"><div class="actions" style="margin:0"><button type="button" class="primary" id="done-edit" style="flex:1;min-height:52px">저장하고 목록으로</button>'+
   (wide() ? '<button type="button" id="to-detail" style="min-height:52px">PC 입력 화면</button>' : "")+'<button type="button" class="danger" id="del-edit" style="min-height:52px">삭제</button></div></div>';
+}
+/* 같은 종류의 지난 기록: 강좌(단체)마다 가장 최근 것 하나씩 */
+function eduClasses(item){
+  const r = item.rec, seen = new Set(), out = [];
+  for (const it of S.items.filter(it => it !== item && it.rec.owner === r.owner && it.rec.status !== "deleted" && it.rec.kind === r.kind && (it.rec.program || it.rec.group))
+      .sort((a,b) => (b.rec.date+b.rec.start).localeCompare(a.rec.date+a.rec.start) || b.rec.updated.localeCompare(a.rec.updated))) {
+    const key = (it.rec.program+"|"+it.rec.group).trim(); if (seen.has(key)) continue; seen.add(key); out.push(it);
+  }
+  return out;
+}
+/* 이 강좌의 지난 회차들 (내용·평가를 보며 적도록) */
+function eduHistory(item){
+  const r = item.rec; if (!r.program.trim()) return [];
+  return S.items.filter(it => it !== item && it.rec.owner === r.owner && it.rec.status !== "deleted" && it.rec.kind === r.kind && it.rec.program.trim() === r.program.trim() && (it.rec.content || it.rec.result) && (!r.date || !it.rec.date || it.rec.date <= r.date))
+    .sort((a,b) => (b.rec.date+b.rec.start).localeCompare(a.rec.date+a.rec.start)).slice(0,5);
+}
+function eduRefHTML(item){
+  const hist = eduHistory(item); if (!hist.length) return "";
+  const i = Math.min(item.refIdx || 0, hist.length-1), h = hist[i].rec, L = K(item.rec);
+  return '<details class="ref-box"'+(item.rec.content ? "" : " open")+'><summary>지난 회차 보기 <span class="muted">('+esc(item.rec.program)+', '+hist.length+'회)</span></summary>'+
+    (hist.length > 1 ? '<div class="chips small" role="group" aria-label="회차 고르기">'+hist.map((x,j) => '<button type="button" data-refidx="'+j+'" aria-pressed="'+(j === i)+'">'+esc(mmdd(x.rec.date)+"("+weekday(x.rec.date)+")")+'</button>').join("")+'</div>' : "")+
+    '<p class="ref-meta">'+esc(mmdd(h.date)+"("+weekday(h.date)+") "+(h.start ? h.start+"~"+h.end : ""))+'</p>'+
+    (h.content ? '<div class="ref-text"><b>'+esc(L.content)+'</b><p>'+esc(h.content)+'</p><button type="button" data-refcopy="content" data-from="'+esc(h.id)+'">이 내용 가져오기</button></div>' : "")+
+    (h.result ? '<div class="ref-text"><b>평가</b><p>'+esc(h.result)+'</p><button type="button" data-refcopy="result" data-from="'+esc(h.id)+'">이 평가 가져오기</button></div>' : "")+
+  '</details>';
 }
 function kindSwitchHTML(r){
   const k = KINDS[r.kind] ? r.kind : "trans";
@@ -698,13 +735,15 @@ function weekPhrases(item){
     if (it === item || !isWeek(it.rec) || it.rec.status === "deleted" || it.rec.owner !== item.rec.owner) continue;
     for (const k of DAY_KEYS) for (const line of it.rec[k].split(/\n/)) { const v = line.trim(); if (v && v.length <= 40 && !/^(토요일 휴무|일요일 휴일)$/.test(v)) count.set(v, (count.get(v)||0)+1); }
   }
-  return [...count.entries()].sort((a,b) => b[1]-a[1]).slice(0,6).map(e => e[0]);
+  return [...count.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0])).slice(0,40).map(e => e[0]);
 }
 function weekEditHTML(item){
   const r = item.rec; const mon = mondayOf(r.date) || mondayOf(koreaDate());
   const today = koreaDate(); const phrases = weekPhrases(item);
   const dates = weekDates(mon);
   const other = findWeek(r.date, r.owner, item);
+  const prev = S.items.filter(it => it !== item && isWeek(it.rec) && it.rec.status !== "deleted" && it.rec.owner === r.owner && it.rec.date < r.date && DAY_KEYS.some(k => it.rec[k].trim()))
+    .sort((a,b) => b.rec.date.localeCompare(a.rec.date))[0]?.rec;
   return '<h2 tabindex="-1" class="sr">주간업무일지 작성</h2>'+
   '<div class="sticky-top" id="state"></div>'+
   '<form id="ed" class="panel" autocomplete="off" novalidate>'+
@@ -718,15 +757,20 @@ function weekEditHTML(item){
   dates.map((d,i) => {
     const k = DAY_KEYS[i]; const recs = dayRecords(r.owner, d);
     const auto = recs.filter(it => !isEdu(it.rec)); const edu = recs.filter(it => isEdu(it.rec));
-    const quick = [...(i === 5 ? ["토요일 휴무"] : i === 6 ? ["일요일 휴일"] : []), "개인연차 휴가", ...phrases].filter((v,j,a) => a.indexOf(v) === j && !r[k].split(/\n/).map(x => x.trim()).includes(v));
+    const have = r[k].split(/\n/).map(x => x.trim());
+    const quick = [...(i === 5 ? ["토요일 휴무"] : i === 6 ? ["일요일 휴일"] : []), "개인연차 휴가", ...phrases].filter((v,j,a) => a.indexOf(v) === j && !have.includes(v));
+    const open = item.openDay === k; const pv = prev ? prev[k].trim() : "";
     return '<div class="week-day'+(d === today ? " today" : "")+'">'+
       '<label class="f" for="wd-'+k+'"><span class="week-date">'+mmdd(d)+' ('+DAY_NAMES[i]+')'+(d === today ? ' <span class="chip ready">오늘</span>' : "")+'</span></label>'+
       (auto.length ? '<p class="week-auto">통역및상담 (자동): '+auto.map(it => esc(K(it.rec).name+" "+(it.rec.start || "")+" "+(it.rec.client || it.rec.place || ""))+(it.rec.status === "done" ? "" : ' <span class="chip warn">미등록</span>')).join(", ")+'</p>' : "")+
       '<textarea id="wd-'+k+'" name="'+k+'" rows="2" maxlength="2000" placeholder="기타 업무 (예: 직원회의, 자원봉사자 실적 등록)">'+esc(r[k])+'</textarea>'+
       '<div class="chips small" style="margin-top:6px">'+
         edu.map(it => { const line = weekLine(it.rec); return r[k].includes(line) ? "" : '<button type="button" data-append="'+k+'" data-value="'+esc(line)+'">＋ '+esc(line)+'</button>'; }).join("")+
-        quick.slice(0,5).map(v => '<button type="button" data-append="'+k+'" data-value="'+esc(v)+'">'+esc(v)+'</button>').join("")+
-      '</div></div>';
+        quick.slice(0, open ? 40 : 4).map(v => '<button type="button" data-append="'+k+'" data-value="'+esc(v)+'">'+esc(v)+'</button>').join("")+
+        (quick.length > 4 ? '<button type="button" class="more" data-daymore="'+k+'" aria-expanded="'+open+'">'+(open ? "접기" : "자주 쓴 문구 "+(quick.length-4)+"개 더")+'</button>' : "")+
+      '</div>'+
+      (pv && pv !== r[k].trim() ? '<p class="week-prev"><span class="muted">지난 주('+esc(mmdd(addDays(prev.date,i)))+'):</span> '+esc(pv.replace(/\n/g," / "))+' <button type="button" data-append="'+k+'" data-value="'+esc(pv)+'">가져오기</button></p>' : "")+
+      '</div>';
   }).join("")+
   '</form>'+
   '<div class="bottom"><div class="actions" style="margin:0"><button type="button" class="primary" id="done-edit" style="flex:1;min-height:52px">저장하고 목록으로</button>'+
@@ -868,12 +912,20 @@ function bindEdit(item){
       if (!hasContent(item)) S.items = S.items.filter(it => it !== item);
       go("edit", b.dataset.openweek); return;
     }
+    if (b.dataset.refidx) { item.refIdx = +b.dataset.refidx; render(false); $(".ref-box")?.setAttribute("open",""); return; }
+    if (b.dataset.refcopy) {
+      const src = findItem(b.dataset.from)?.rec, k = b.dataset.refcopy; if (!src) return;
+      const cur = item.rec[k].trim();
+      if (cur && !confirm("지금 적은 "+(k === "result" ? "평가" : "내용")+" 뒤에 이어 붙일까요?\n(취소하면 그대로 둡니다)")) return;
+      set({[k]: cur ? cur+"\n"+src[k] : src[k]}); render(false); toast("가져왔습니다. 오늘 내용에 맞게 고치세요."); return;
+    }
+    if (b.dataset.daymore) { item.openDay = item.openDay === b.dataset.daymore ? "" : b.dataset.daymore; render(false); return; }
     if (b.dataset.now) { const v = koreaTime(); form[b.dataset.now].value = v; set({[b.dataset.now]: v}); return; }
     if (b.dataset.copyfrom) {
       const src = findItem(b.dataset.copyfrom)?.rec; if (!src) return;
-      const keys = isEdu(item.rec) ? ["program","group","place","aidTeacher","etcType","students"] : ["place","client","division","request","consultType","targets","method","area","program","deafNames","hearingNames"];
+      const keys = isEdu(item.rec) ? ["program","group","place","aidTeacher","etcType","students","start","end"] : ["place","client","division","request","consultType","targets","method","area","program","deafNames","hearingNames"];
       set(Object.fromEntries(keys.map(k => [k, clone(src[k])])));
-      render(false); toast("이전 기록의 항목을 불러왔습니다. 날짜·시간·내용·결과를 입력하세요."); return;
+      item.refIdx = 0; render(false); toast(isEdu(item.rec) ? "지난 기록을 불러왔습니다. 시간을 확인하고 내용·평가를 적으세요." : "이전 기록의 항목을 불러왔습니다. 날짜·시간·내용·결과를 입력하세요."); return;
     }
     if (b.id === "kind-change") { const box = $("#kind-pick"); box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden)); return; }
     if (b.dataset.kindto) {
@@ -1025,9 +1077,14 @@ function homeHTML(){
   return '<h2>사무실 PC에서 입력하기</h2>'+
     '<p class="muted">왼쪽 목록에서 <b>입력 대기</b> 기록을 고르면 기존 시스템 등록 화면을 자동으로 채울 수 있습니다.</p>'+
     '<p class="muted">즐겨찾기 ‘업무일지 채우기’가 아직 없다면 <a href="#" id="go-bm">설정</a>에서 설치하세요.</p>'+
-    (isAdmin() ? '<p class="muted">통역사 추가와 연결 링크 보내기는 위쪽 <b>관리</b>에서 합니다.</p>' : "");
+    (isAdmin() ? '<p class="muted">통역사 추가와 연결 링크 보내기는 위쪽 <b>관리</b>에서 합니다.</p>' : "")+
+    '<h3>협회 지난 기록 가져오기</h3>'+
+    '<p class="muted">협회 시스템에 이미 등록한 최근 <b>수어교육·기타프로그램·주간업무일지</b>를 앱으로 가져와, 새 기록을 쓸 때 참고할 수 있게 합니다. 협회 시스템에는 아무것도 바꾸지 않습니다.</p>'+
+    '<ol class="muted"><li>아래 단추를 누르면 협회 목록 화면이 열립니다.</li><li>그 화면에서 즐겨찾기 <b>업무일지 채우기</b>를 누르고 <b>가져오기 시작</b>을 누릅니다.</li></ol>'+
+    '<button type="button" id="import-open">협회 목록 열기</button>';
 }
-function bindHome(){ $("#go-bm")?.addEventListener("click", e => { e.preventDefault(); go("settings"); setTimeout(() => $("#bm-help")?.scrollIntoView(), 50); }); }
+function bindHome(){
+  $("#import-open")?.addEventListener("click", () => window.open("http://www.kbdeaf.or.kr/trans_admin/edu_list.php", "kbdeaf-form")); $("#go-bm")?.addEventListener("click", e => { e.preventDefault(); go("settings"); setTimeout(() => $("#bm-help")?.scrollIntoView(), 50); }); }
 
 /* ---------- admin: interpreters & links ---------- */
 let adminUsers = null, adminMsg = "", qrFor = "";
@@ -1097,8 +1154,12 @@ const HELP = [
   ["week", "주간업무일지", '<ol><li>처음 화면의 <b>이번 주 주간업무일지</b>를 누르면 이번 주 일지가 열립니다(없으면 새로 만듭니다). 한 주에 하나만 씁니다.</li>'+
     '<li>요일마다 <b>기타</b> 업무(회의, 실적 등록, 연차, 교육 참석 등)를 그날그날 적습니다. 자주 쓰는 문구와 <b>개인연차 휴가</b>·<b>토요일 휴무</b>는 단추로 넣을 수 있습니다.</li>'+
     '<li>그날 앱에 적은 <b>수어교육·기타프로그램</b>은 <b>＋</b> 단추로 기타 칸에 넣을 수 있습니다.</li>'+
+    '<li>요일마다 <b>지난 주</b> 같은 요일에 쓴 내용이 보이고 <b>가져오기</b>로 그대로 넣을 수 있습니다. 예전에 쓴 문구는 <b>자주 쓴 문구 더</b>를 누르면 모두 보입니다.</li>'+
     '<li><b>통역및상담</b> 칸은 적지 않습니다. 통역관리·상담관리에 등록한 건을 협회 시스템이 자동으로 채웁니다. 그래서 그 주의 통역·상담을 <b>먼저 등록한 뒤</b> 주간업무일지를 등록하세요.</li>'+
     '<li>사무실 PC에서 주간업무일지를 고르고 <b>입력값 복사하고 등록 화면 열기</b> → <b>업무일지 채우기</b> → <b>Ctrl+V</b> → 확인 후 <b>등록</b>.</li></ol>'],
+  ["past", "지난 기록 참고하기 (수어교육·기타프로그램)", '<ol><li><b>수어교육</b>이나 <b>기타프로그램</b>을 새로 쓰면 맨 위에 <b>지난 기록에서 불러오기</b>가 나옵니다. 강좌를 누르면 강좌명·단체명·장소·시간·수강인원이 그대로 들어옵니다.</li>'+
+    '<li>내용 칸 위의 <b>지난 회차 보기</b>에서 지난 수업 내용과 평가를 회차별로 보고, <b>가져오기</b>로 옮긴 뒤 오늘 내용에 맞게 고칩니다.</li>'+
+    '<li>앱을 쓰기 전에 협회 시스템에 등록한 기록도 참고할 수 있습니다. 사무실 PC에서 앱 처음 화면의 <b>협회 목록 열기</b> → 열린 협회 화면에서 즐겨찾기 <b>업무일지 채우기</b> → <b>가져오기 시작</b>. 최근 수어교육·기타프로그램 각 40건과 주간업무일지 30주를 가져오며, 여러 번 눌러도 같은 기록은 한 번만 들어옵니다. 협회 시스템에는 아무것도 바꾸지 않습니다.</li></ol>'],
   ["status", "표시의 뜻", '<dl class="copy">'+
     '<div><dt>작성 중</dt><dd>필수 항목이 남아 있습니다.</dd><span></span></div>'+
     '<div><dt>입력 대기</dt><dd>모두 채웠습니다. 사무실에서 기존 시스템에 입력할 차례입니다.</dd><span></span></div>'+
@@ -1175,6 +1236,7 @@ const FILL_ORIGINS = (window.KSL_CONFIG && Array.isArray(window.KSL_CONFIG.fillO
 addEventListener("message", e => {
   if (!/^https?:\/\/(www\.)?kbdeaf\.or\.kr$/.test(e.origin) && !FILL_ORIGINS.includes(e.origin)) return;
   const d = e.data;
+  if (d && d.k === "ksl-import" && Array.isArray(d.items)) { importPast(d.items, e); return; }
   if (!d || d.k !== "ksl-registered" || typeof d.id !== "string") return;
   const it = findItem(d.id);
   if (!it || it.rec.status === "deleted" || (it.rec.status === "done" && !it.rec.needsCorrection)) return;
@@ -1185,6 +1247,37 @@ addEventListener("message", e => {
   if (view.name !== "edit") render(false);
   toast((it.rec.client || it.rec.program || it.rec.place || "기록") + " — 기존 시스템 등록을 확인해 입력 완료로 표시했습니다.");
 });
+/* 협회 지난 기록 → 앱의 '입력 완료' 기록(참고용). 같은 협회 기록은 두 번 들어오지 않습니다. */
+function importPast(list, e){
+  if (!S.settings.name) return;
+  const str = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
+  const hhmm = v => /^\d{2}:\d{2}$/.test(v || "") ? v : "";
+  const have = new Set(S.items.map(it => it.rec.sysId).filter(Boolean));
+  let added = 0, skipped = 0;
+  for (const x of list.slice(0, 300)) {
+    if (!x || !["edu","program","week"].includes(x.kind) || !/^(edu|program|week):\d{1,12}$/.test(x.sysId || "")) continue;
+    if (have.has(x.sysId)) { skipped++; continue; }
+    const date = weekday(x.date) ? x.date : ""; if (!date) continue;
+    const r = {...blankRecordShape(), id:makeId(), kind:x.kind, sysId:x.sysId, owner:S.settings.name, status:"done", created:nowIso(), updated:nowIso()};
+    if (x.kind === "week") {
+      r.date = mondayOf(date); r.interpreter = S.settings.name;
+      if (findWeek(r.date, r.owner)) { skipped++; continue; }
+      DAY_KEYS.forEach((k,i) => { r[k] = str(Array.isArray(x.days) ? x.days[i] : "", 2000); });
+      if (!DAY_KEYS.some(k => r[k])) continue;
+    } else {
+      Object.assign(r, {date, interpreter:str(x.teacher,20) || S.settings.name, start:hhmm(x.start), end:hhmm(x.end), place:str(x.place,80), program:str(x.program,60), group:str(x.group,60), aidTeacher:str(x.aidTeacher,60),
+        etcType: x.kind === "program" ? ({A:"장애인식개선교육", B:"문화여가프로그램"}[x.etcType] || "") : "",
+        students: (Array.isArray(x.students) ? x.students : []).map(n => str(n,20)).filter(Boolean).slice(0,60).join(", "),
+        content:str(x.content,4000), result:str(x.result,2000)});
+    }
+    have.add(x.sysId);
+    S.items.push({rec:r, base:null, dirty:true, theirs:null, conflicts:[]}); added++;
+  }
+  persist(); syncNow();
+  try { e.source && e.source.postMessage({k:"ksl-import-done", added, skipped}, e.origin); } catch (_) {}
+  if (view.name !== "edit") render(false);
+  toast(added ? "협회 지난 기록 "+added+"건을 가져왔습니다."+(skipped ? " (이미 있던 "+skipped+"건 제외)" : "") : "새로 가져올 기록이 없습니다."+(skipped ? " (이미 있던 "+skipped+"건)" : ""));
+}
 function nextReady(exceptId){
   return S.items.filter(it => it.rec.id !== exceptId && it.rec.status === "ready" && !it.theirs && (isAdmin() && view.owner === "all" || it.rec.owner === S.settings.name))
     .sort((a,b) => (a.rec.date+a.rec.start).localeCompare(b.rec.date+b.rec.start))[0] || null;
@@ -1203,7 +1296,7 @@ var F=document.transForm;
 var APP=(document.currentScript&&document.currentScript.src)?new URL(document.currentScript.src).origin:"*";
 var path=location.pathname,pageKind=/week_form\.php/.test(path)?"week":/edu2_form\.php/.test(path)?"program":/edu_form\.php/.test(path)?"edu":/trans_form\.php/.test(path)?((F&&F.doc_type&&F.doc_type.value==="C")?"counsel":"trans"):"";
 var KN={trans:"통역",counsel:"상담",edu:"수어교육",program:"기타프로그램",week:"주간업무일지"},KS={trans:"통역관리",counsel:"상담관리",edu:"수어교육관리",program:"기타프로그램관리",week:"주간업무관리"};
-if(!F||!pageKind){alert("기존 통역·상담·수어교육·기타프로그램·주간업무일지의 작성 화면에서 눌러 주세요.");return;}
+if(!F||!pageKind){if(/\/trans_admin\//.test(path)){importPanel();return;}alert("기존 통역·상담·수어교육·기타프로그램·주간업무일지의 작성 화면에서 눌러 주세요.");return;}
 if((F.trans_seq&&F.trans_seq.value)||(F.edu_seq&&F.edu_seq.value)){alert("이미 등록된 기록 화면입니다. ‘신규등록’ 화면에서 사용하세요.");return;}
 var old=document.getElementById("ksl-fill");if(old)old.remove();
 var box=document.createElement("div");box.id="ksl-fill";
@@ -1214,6 +1307,43 @@ var ta=box.querySelector("textarea"),out=box.querySelector(".ksl-out");ta.focus(
 box.querySelector(".ksl-close").onclick=function(){box.remove();};
 ta.addEventListener("paste",function(e){var t=(e.clipboardData||window.clipboardData).getData("text");e.preventDefault();run(t);});
 ta.addEventListener("input",function(){if(ta.value.trim().charAt(0)==="{")run(ta.value);});
+function importPanel(){
+var old2=document.getElementById("ksl-fill");if(old2)old2.remove();
+var bx=document.createElement("div");bx.id="ksl-fill";
+bx.style.cssText="position:fixed;right:14px;bottom:14px;z-index:2147483647;width:360px;max-height:60vh;overflow:auto;background:#fff;color:#172847;border:3px solid #1f5b6b;border-radius:12px;padding:14px;font:14px/1.55 'Malgun Gothic',sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3);text-align:left";
+var canSend=!!(window.opener&&!window.opener.closed&&APP!=="*");
+bx.innerHTML="<b style='font-size:16px'>지난 기록 가져오기</b><p style='margin:6px 0'>최근 <b>수어교육·기타프로그램</b> 각 40건과 <b>주간업무일지</b> 30주를 읽어서 업무일지 앱에 참고용으로 보냅니다. 협회 시스템에는 아무것도 바꾸지 않습니다.</p>"+
+ (canSend?"<p><button type='button' class='ksl-go' style='font-weight:700;padding:6px 14px'>가져오기 시작</button></p>":"<p style='color:#a02424'>업무일지 앱(PC) 처음 화면의 <b>협회 목록 열기</b> 단추로 이 화면을 열어야 앱으로 보낼 수 있습니다.</p>")+
+ "<div class='ksl-prog'></div><p style='margin:8px 0 0;text-align:right'><button type='button' class='ksl-close'>닫기</button></p>";
+document.body.appendChild(bx);
+bx.querySelector(".ksl-close").onclick=function(){bx.remove();};
+var prog=bx.querySelector(".ksl-prog"),go=bx.querySelector(".ksl-go");
+window.addEventListener("message",function(ev){if(ev.origin!==APP||!ev.data||ev.data.k!=="ksl-import-done")return;prog.innerHTML="<p style='color:#11634d'><b>앱에 "+ev.data.added+"건을 넣었습니다.</b>"+(ev.data.skipped?" (이미 있던 "+ev.data.skipped+"건 제외)":"")+" 이 창은 닫아도 됩니다.</p>";});
+if(!go)return;
+go.onclick=function(){go.disabled=true;
+ var getDoc=function(u){return fetch(u,{credentials:"same-origin"}).then(function(r){return r.text();}).then(function(t){return new DOMParser().parseFromString(t,"text/html");});};
+ var ids=function(u,n){return getDoc(u).then(function(d){var m=d.documentElement.innerHTML.match(/_detail\('(\d+)'\)/g)||[];return m.map(function(x){return x.replace(/\D/g,"");});}).catch(function(){return [];});};
+ var lists=[["edu","edu_list.php?",40,"edu_form.php?doc_type=R&page=1&modify="],["program","edu2_list.php?",40,"edu2_form.php?doc_type=R&page=1&modify="],["week","week_list.php?doc_type=C&",30,"week_form.php?doc_type=C&page=1&modify="]];
+ var jobs=[];prog.innerHTML="<p>목록을 읽는 중…</p>";
+ Promise.all(lists.map(function(L){return Promise.all([ids(L[1]+"page=1"),ids(L[1]+"page=2")]).then(function(r){var seen={},a=[];r[0].concat(r[1]).forEach(function(i){if(!seen[i]){seen[i]=1;a.push(i);}});a.slice(0,L[2]).forEach(function(i){jobs.push([L[0],i,L[3]+i]);});});})).then(function(){
+  var items=[],done=0,fail=0,idx=0;
+  var val=function(F,n){var e=F.elements[n];return e&&e.value!=null?String(e.value).trim():"";};
+  var one=function(j){return getDoc(j[2]).then(function(d){var F=d.forms.transForm;if(!F){fail++;return;}
+   if(j[0]==="week"){var days=[];for(var i=1;i<=7;i++)days.push(val(F,"etc_content_"+i));items.push({kind:"week",sysId:"week:"+j[1],date:val(F,"report_dt").slice(0,10),days:days});return;}
+   var st=[].slice.call(F.querySelectorAll("[name='visitPersonNm[]']")).map(function(e){return e.value.trim();}).filter(Boolean);
+   var et=F.querySelector("[name=etc_type]:checked");var p2=function(n){var v=val(F,n);return v.length===1?"0"+v:v;};
+   items.push({kind:j[0],sysId:j[0]+":"+j[1],teacher:val(F,"teacher_nm"),program:val(F,"lecture_nm"),group:val(F,"location_grp_nm"),aidTeacher:val(F,"aid_teacher_nm"),date:val(F,"edu_dt").slice(0,10),
+    start:val(F,"start_time_1")?p2("start_time_1")+":"+p2("start_time_2"):"",end:val(F,"end_time_1")?p2("end_time_1")+":"+p2("end_time_2"):"",place:val(F,"edu_place"),etcType:et?et.value:"",students:st,content:val(F,"edu_content"),result:val(F,"evaluation")});
+  }).catch(function(){fail++;}).then(function(){done++;prog.innerHTML="<p>기록을 읽는 중… "+done+" / "+jobs.length+"</p>";});};
+  var worker=function(){if(idx>=jobs.length)return Promise.resolve();var j=jobs[idx++];return one(j).then(worker);};
+  return Promise.all([worker(),worker(),worker(),worker()]).then(function(){
+   if(!items.length){prog.innerHTML="<p style='color:#a02424'>가져올 기록을 찾지 못했습니다. 로그인되어 있는지 확인하세요.</p>";go.disabled=false;return;}
+   try{window.opener.postMessage({k:"ksl-import",v:1,items:items},APP);prog.innerHTML="<p>"+items.length+"건을 앱으로 보냈습니다"+(fail?" (읽지 못한 "+fail+"건 제외)":"")+". 앱 화면을 확인하세요.</p>";}
+   catch(x){prog.innerHTML="<p style='color:#a02424'>앱으로 보내지 못했습니다. 앱 창이 열려 있는지 확인하세요.</p>";go.disabled=false;}
+  });
+ });
+};
+}
 function h(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function run(t){
 var d;try{d=JSON.parse(t);}catch(x){out.innerHTML="<p style='color:#a02424'>업무일지 앱의 ‘입력값 복사’로 복사한 내용이 아닙니다.</p>";return;}
