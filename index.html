@@ -162,6 +162,10 @@ ul.list .item[aria-current=true]{background:var(--pale);border-radius:10px}
 .chips .more{background:transparent;border-style:dashed}
 .overlap-warn{margin:6px 0 0;padding:10px 12px;border-radius:10px;background:#fff4d6;border:1px solid #f0c24b;color:#5b4200;font-size:14px}
 .overlap-warn .linkish{background:none;border:0;padding:0;min-height:0;color:#1f5b6b;text-decoration:underline;font:inherit;cursor:pointer}
+.bulk{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.bulk button{min-height:40px;font-size:14px;padding:4px 14px}
+.bulk button[disabled]{opacity:.45}
+ul.list.picking li{display:flex;align-items:center;gap:4px}ul.list.picking li .item{flex:1;min-width:0}
+input.pick{flex:0 0 auto;width:24px;height:24px;margin:0 4px 0 2px;accent-color:var(--brand)}
 .new-row-label{margin:2px 0 8px;color:var(--muted);font-size:14px;font-weight:700}
 .tabs{gap:6px;margin:12px 0 0}.tabs+.tabs{margin-top:8px}
 .tabs button{min-height:36px;padding:4px 12px;font-size:13px;border-radius:999px}
@@ -615,18 +619,28 @@ function listHTML(){
   const groups = {active: all.filter(it => it.rec.status !== "done" || it.rec.needsCorrection || it.theirs), done: all.filter(it => it.rec.status === "done" && !it.rec.needsCorrection && !it.theirs)};
   const shown = groups[view.filter].sort((a,b) => (b.rec.date+b.rec.start).localeCompare(a.rec.date+a.rec.start) || b.rec.updated.localeCompare(a.rec.updated));
   const ready = groups.active.filter(it => it.rec.status === "ready").length;
+  if (view.filter !== "done") view.select = false;
+  if (!view.picked) view.picked = new Set();
+  const pickable = shown.filter(it => it.rec.owner === S.settings.name);
+  view.picked = new Set(pickable.map(it => it.rec.id).filter(id => view.picked.has(id)));
+  if (!pickable.length) view.select = false;
+  const bulk = view.filter === "done" && pickable.length ? (view.select ?
+    '<div class="bulk" role="group" aria-label="여러 기록 삭제"><button type="button" id="bulk-all">'+(view.picked.size === pickable.length ? "전체 선택 해제" : "전체 선택 ("+pickable.length+")")+'</button><button type="button" class="danger" id="bulk-del"'+(view.picked.size ? "" : " disabled")+'>선택한 '+view.picked.size+'건 삭제</button><button type="button" id="bulk-cancel">취소</button></div>' :
+    '<div class="bulk"><button type="button" id="bulk-start">선택해서 삭제</button></div>') : "";
   return '<h2 id="list-h" tabindex="-1">'+esc(S.settings.name)+'님 기록</h2>'+
     '<p class="new-row-label">새 기록</p><div class="new-row"><button type="button" class="primary big" id="new" aria-label="새 통역 기록">통역</button><button type="button" class="primary big counsel" id="new-counsel" aria-label="새 상담 기록">상담</button><button type="button" class="primary big edu" id="new-edu" aria-label="새 수어교육 기록">수어교육</button><button type="button" class="primary big program" id="new-program" aria-label="새 기타프로그램 기록">기타프로그램</button><button type="button" class="primary big week" id="new-week" aria-label="이번 주 주간업무일지 열기">이번 주 주간업무일지</button></div>'+
     (storageOk ? "" : '<p class="note">이 브라우저에 저장할 수 없습니다. 사생활 보호 모드인지 확인하세요.</p>')+
     (isAdmin() ? '<div class="tabs" role="group" aria-label="통역사"><button type="button" data-owner="mine" aria-pressed="'+(view.owner==="mine")+'">내 기록</button><button type="button" data-owner="all" aria-pressed="'+(view.owner==="all")+'">모든 통역사</button></div>' : "")+
     (kindsHere.length > 1 ? '<div class="tabs" role="group" aria-label="기록 종류"><button type="button" data-kind="all" aria-pressed="'+(view.kind==="all")+'">전체</button>'+kindsHere.map(k => '<button type="button" data-kind="'+k+'" aria-pressed="'+(view.kind===k)+'">'+KINDS[k].name+'</button>').join("")+'</div>' : "")+
     '<div class="tabs" role="group" aria-label="기록 상태"><button type="button" data-filter="active" aria-pressed="'+(view.filter==="active")+'">진행 중 '+groups.active.length+(ready ? " · 입력 대기 "+ready : "")+'</button><button type="button" data-filter="done" aria-pressed="'+(view.filter==="done")+'">입력 완료 '+groups.done.length+'</button></div>'+
-    (shown.length ? '<ul class="list">'+shown.map(it => {
+    bulk+
+    (shown.length ? '<ul class="list'+(view.select ? " picking" : "")+'">'+shown.map(it => {
       const r = it.rec; const miss = missing(r);
       const chip = it.theirs ? '<span class="chip warn">비교 필요</span>' : r.needsCorrection ? '<span class="chip warn">수정 반영 필요</span>' :
         '<span class="chip '+r.status+'">'+STATUS[r.status]+(r.status==="draft" && miss.length ? " "+miss.length : "")+'</span>';
       const sub = isWeek(r) ? [mmdd(r.date)+"~"+mmdd(addDays(r.date||"2000-01-03",6)), DAY_KEYS.filter(k => r[k].trim()).length+"일 작성", r.owner !== S.settings.name ? r.owner : "", it.dirty ? "저장 대기" : ""].filter(Boolean).join(" · ") : [r.date ? r.date.slice(5).replace("-","/")+"("+weekday(r.date)+")" : "", r.start && r.end ? r.start+"~"+r.end : "", isEdu(r) ? r.etcType : r.division, isEdu(r) ? (splitNames(r.students).length ? splitNames(r.students).length+"명" : "") : r.area, overlapsOf(r).length ? "⚠ 시간 겹침" : "", r.owner !== S.settings.name ? r.owner : "", it.dirty ? "저장 대기" : ""].filter(Boolean).join(" · ") + (r.status === "draft" && miss.length && !it.theirs ? "\n남은 항목: " + miss.map(m => m[1]).join(", ") : "");
-      return '<li><button type="button" class="item" data-open="'+esc(r.id)+'" aria-current="'+(view.id===r.id)+'"><span><span class="kind-mini kind-'+kindOf(r)+'">'+K(r).name+'</span> '+(isWeek(r) ? esc(mmdd(r.date)+"("+weekday(r.date)+") 주 주간업무일지") : isEdu(r) ? esc(r.program || r.group || r.place || "제목 없는 기록")+(r.group && r.program ? " · "+esc(r.group) : "") : esc(r.client || r.place || r.content.slice(0,24) || "제목 없는 기록")+(r.place && r.client ? " · "+esc(r.place) : ""))+'</span>'+chip+'<small>'+esc(sub)+'</small></button></li>';
+      const pick = view.select && r.owner === S.settings.name ? '<input type="checkbox" class="pick" data-pick="'+esc(r.id)+'" aria-label="이 기록 선택"'+(view.picked.has(r.id) ? " checked" : "")+'>' : "";
+      return '<li>'+pick+'<button type="button" class="item" data-open="'+esc(r.id)+'" aria-current="'+(view.id===r.id)+'"><span><span class="kind-mini kind-'+kindOf(r)+'">'+K(r).name+'</span> '+(isWeek(r) ? esc(mmdd(r.date)+"("+weekday(r.date)+") 주 주간업무일지") : isEdu(r) ? esc(r.program || r.group || r.place || "제목 없는 기록")+(r.group && r.program ? " · "+esc(r.group) : "") : esc(r.client || r.place || r.content.slice(0,24) || "제목 없는 기록")+(r.place && r.client ? " · "+esc(r.place) : ""))+'</span>'+chip+'<small>'+esc(sub)+'</small></button></li>';
     }).join("")+'</ul>' : (view.filter==="active" && !visibleItems().length ? '<div class="empty"><p style="margin:0 0 10px">아직 기록이 없습니다. 통역·상담·수어교육·기타프로그램이 끝나면 위의 <b>새 기록</b> 단추에서 종류를 골라 기록하세요.</p><button type="button" id="first-help">사용방법 보기</button></div>' :
       '<p class="empty">'+(view.filter==="active" ? "진행 중인 기록이 없습니다." : "입력 완료한 기록이 없습니다.")+'</p>'));
 }
@@ -645,7 +659,26 @@ function bindList(){
   $("#first-help")?.addEventListener("click", () => go("help"));
   document.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { view.filter = b.dataset.filter; render(false); });
   document.querySelectorAll("[data-owner]").forEach(b => b.onclick = () => { view.owner = b.dataset.owner; render(false); });
+  const togglePick = id => { view.picked.has(id) ? view.picked.delete(id) : view.picked.add(id); render(false); };
+  $("#bulk-start")?.addEventListener("click", () => { view.select = true; view.picked = new Set(); render(false); });
+  $("#bulk-cancel")?.addEventListener("click", () => { view.select = false; view.picked = new Set(); render(false); });
+  $("#bulk-all")?.addEventListener("click", () => {
+    const ids = [...document.querySelectorAll("[data-pick]")].map(c => c.dataset.pick);
+    view.picked = view.picked.size === ids.length ? new Set() : new Set(ids); render(false);
+  });
+  document.querySelectorAll("[data-pick]").forEach(c => c.onchange = () => togglePick(c.dataset.pick));
+  $("#bulk-del")?.addEventListener("click", () => {
+    const items = [...view.picked].map(findItem).filter(it => it && it.rec.status === "done" && it.rec.owner === S.settings.name);
+    if (!items.length) return;
+    const refs = items.filter(it => isEdu(it.rec) || isWeek(it.rec)).length;
+    if (!confirm("입력 완료한 기록 "+items.length+"건을 앱에서 삭제할까요?\n\n앱에서만 삭제됩니다. 기존 시스템에 등록한 건은 그대로 남습니다. 삭제하면 되돌릴 수 없습니다."+
+      (refs ? "\n\n이 중 수어교육·기타프로그램·주간업무일지 "+refs+"건은 새 기록을 쓸 때 ‘지난 기록 참고’에 쓰입니다. 삭제하면 참고에서도 사라집니다." : ""))) return;
+    for (const it of items) { commit(it, {status:"deleted"}); if (!it.base) S.items = S.items.filter(x => x !== it); }
+    view.select = false; view.picked = new Set();
+    persist(); syncNow(); render(false); toast(items.length+"건을 삭제했습니다.");
+  });
   document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => {
+    if (view.select) { if (document.querySelector('[data-pick="'+CSS.escape(b.dataset.open)+'"]')) togglePick(b.dataset.open); return; }
     const it = findItem(b.dataset.open); if (!it) return;
     go(it.theirs ? "detail" : (it.rec.status === "draft" && !wide()) ? "edit" : "detail", it.rec.id);
   });
@@ -1188,6 +1221,8 @@ const HELP = [
   ["past", "지난 기록 참고하기 (수어교육·기타프로그램)", '<ol><li><b>수어교육</b>이나 <b>기타프로그램</b>을 새로 쓰면 맨 위에 <b>지난 기록에서 불러오기</b>가 나옵니다. 강좌를 누르면 강좌명·단체명·장소·시간·수강인원이 그대로 들어옵니다.</li>'+
     '<li>내용 칸 위의 <b>지난 회차 보기</b>에서 지난 수업 내용과 평가를 회차별로 보고, <b>가져오기</b>로 옮긴 뒤 오늘 내용에 맞게 고칩니다.</li>'+
     '<li>앱을 쓰기 전에 협회 시스템에 등록한 기록도 참고할 수 있습니다. 사무실 PC에서 앱 처음 화면의 <b>협회 목록 열기</b> → 열린 협회 화면에서 즐겨찾기 <b>업무일지 채우기</b> → <b>가져오기 시작</b>. 최근 수어교육·기타프로그램 각 40건과 주간업무일지 30주를 가져오며, 여러 번 눌러도 같은 기록은 한 번만 들어옵니다. 협회 시스템에는 아무것도 바꾸지 않습니다.</li></ol>'],
+  ["bulk", "입력 완료 기록 한꺼번에 지우기", '<ol><li>목록에서 <b>입력 완료</b>를 누르고 <b>선택해서 삭제</b>를 누릅니다.</li><li><b>전체 선택</b>을 누르거나 지울 기록만 골라 표시한 뒤 <b>선택한 ○건 삭제</b>를 누릅니다. 통역·수어교육 같은 종류 단추로 먼저 걸러서 그 종류만 지울 수도 있습니다.</li>'+
+    '<li>앱에서만 지워지고 기존 시스템에 등록한 건은 그대로 남습니다. 수어교육·기타프로그램·주간업무일지는 지우면 ‘지난 기록 참고’에서도 사라지니, 참고할 기록은 남겨 두세요.</li></ol>'],
   ["status", "표시의 뜻", '<dl class="copy">'+
     '<div><dt>작성 중</dt><dd>필수 항목이 남아 있습니다.</dd><span></span></div>'+
     '<div><dt>입력 대기</dt><dd>모두 채웠습니다. 사무실에서 기존 시스템에 입력할 차례입니다.</dd><span></span></div>'+
