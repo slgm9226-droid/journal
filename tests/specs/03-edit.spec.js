@@ -112,6 +112,7 @@ test("참석자 이름 추가·빼기와 PC 화면의 선택 단추", async ({ d
   // 나머지 필수 항목
   await phone.locator("#t-start").fill("13:00"); await phone.locator("#t-end").fill("14:00");
   await phone.locator('input[name="place"]').fill("센터");
+  await expect(phone.locator("#edit-form, form").first()).toContainText("협회 실적의 농인·청인 수는");
   await phone.locator('input[name="client"]').fill("참석씨");
   await phone.locator('[data-chip="division"][data-value="내방"]').click();
   await phone.locator('[data-chip="request"][data-value="전화"]').click();
