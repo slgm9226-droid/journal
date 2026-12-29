@@ -13,7 +13,7 @@ test("통역: 등록을 누르면 입력 완료, 다음 기록으로 · 되돌�
   await fp.locator("#btn-save").click();               // 사용자가 직접 누름 (F.submit 경로)
   await fp.waitForURL(/trans_save\.php/);
   expect(kbdeaf.state.submits).toHaveLength(1);
-  await expect(pc.locator(".okbox")).toContainText("협회 시스템에 등록되어 입력 완료로 표시했습니다");
+  await expect(pc.locator(".okbox")).toContainText("‘등록’을 눌러 입력 완료로 표시했습니다");
   await expect(pc.locator("#detail-h .chip")).toHaveText("입력 완료");
   await synced(pc);
   expect((await mock.records()).find(r => r.id === "r-a-1").status).toBe("done");

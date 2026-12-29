@@ -4,12 +4,12 @@ var F=document.transForm;
 var APP=(document.currentScript&&document.currentScript.src)?new URL(document.currentScript.src).origin:"*";
 var path=location.pathname,pageKind=/week_form\.php/.test(path)?"week":/edu2_form\.php/.test(path)?"program":/edu_form\.php/.test(path)?"edu":/trans_form\.php/.test(path)?((F&&F.doc_type&&F.doc_type.value==="C")?"counsel":"trans"):"";
 var KN={trans:"통역",counsel:"상담",edu:"수어교육",program:"기타프로그램",week:"주간업무일지"},KS={trans:"통역관리",counsel:"상담관리",edu:"수어교육관리",program:"기타프로그램관리",week:"주간업무관리"};
-if(!F||!pageKind){if(/\/trans_admin\//.test(path)){importPanel();return;}alert("협회 시스템의 통역·상담·수어교육·기타프로그램·주간업무일지 작성 화면에서 눌러 주세요.");return;}
+if(!F||!pageKind){if(/\/trans_admin\/[a-z0-9]+_list\.php/.test(path)){importPanel();return;}alert("이 화면에는 채울 칸이 없습니다.\n\n협회 시스템에 로그인되어 있는지 확인하고, 업무일지 앱의 ‘기록 복사하고 등록 화면 열기’를 다시 눌러 주세요.");return;}
 if((F.trans_seq&&F.trans_seq.value)||(F.edu_seq&&F.edu_seq.value)){alert("이미 등록된 기록 화면입니다. ‘신규등록’ 화면에서 사용하세요.");return;}
 var old=document.getElementById("ksl-fill");if(old)old.remove();
 var box=document.createElement("div");box.id="ksl-fill";
 box.style.cssText="position:fixed;right:14px;bottom:14px;z-index:2147483647;width:360px;max-height:60vh;overflow:auto;background:#fff;color:#172847;border:3px solid #184bad;border-radius:12px;padding:14px;font:14px/1.55 'Malgun Gothic',sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3);text-align:left";
-box.innerHTML="<b style='font-size:16px'>업무일지 채우기</b><p style='margin:6px 0'>앱에서 복사했다면 지금 <b>Ctrl+V</b>를 누르세요.</p><textarea aria-label='붙여넣기' style='width:100%;height:46px;font-size:12px'></textarea><div class='ksl-out'></div><p style='margin:8px 0 0;text-align:right'><button type='button' class='ksl-close'>닫기</button></p>";
+box.innerHTML="<b style='font-size:16px'>업무일지 채우기</b><p style='margin:6px 0'>앱에서 복사했다면 지금 <b>Ctrl+V</b>를 누르세요. (마우스 오른쪽 단추 → 붙여넣기도 됩니다)</p><textarea aria-label='붙여넣기' style='width:100%;height:46px;font-size:12px'></textarea><div class='ksl-out'></div><p style='margin:8px 0 0;text-align:right'><button type='button' class='ksl-close'>닫기</button></p>";
 document.body.appendChild(box);
 var ta=box.querySelector("textarea"),out=box.querySelector(".ksl-out");ta.focus();
 box.querySelector(".ksl-close").onclick=function(){box.remove();};
@@ -20,7 +20,7 @@ var old2=document.getElementById("ksl-fill");if(old2)old2.remove();
 var bx=document.createElement("div");bx.id="ksl-fill";
 bx.style.cssText="position:fixed;right:14px;bottom:14px;z-index:2147483647;width:360px;max-height:60vh;overflow:auto;background:#fff;color:#172847;border:3px solid #1f5b6b;border-radius:12px;padding:14px;font:14px/1.55 'Malgun Gothic',sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3);text-align:left";
 var canSend=!!(window.opener&&!window.opener.closed&&APP!=="*");
-bx.innerHTML="<b style='font-size:16px'>지난 기록 가져오기</b><p style='margin:6px 0'>최근 <b>수어교육·기타프로그램</b> 각 40건과 <b>주간업무일지</b> 30주를 읽어서 업무일지 앱에 참고용으로 보냅니다. 협회 시스템에는 아무것도 바꾸지 않습니다.</p>"+
+bx.innerHTML="<b style='font-size:16px'>지난 기록 가져오기</b><p style='margin:6px 0;background:#fff3d9;color:#674207;padding:8px;border-radius:8px'>여기는 <b>목록 화면</b>입니다. 기록을 등록하려던 것이면 앱에서 ‘기록 복사하고 등록 화면 열기’를 누른 뒤, 열린 등록 화면에서 다시 눌러 주세요.</p><p style='margin:6px 0'>최근 <b>수어교육·기타프로그램</b> 각 40건과 <b>주간업무일지</b> 30주를 읽어서 업무일지 앱에 참고용으로 보냅니다. 협회 시스템에는 아무것도 바꾸지 않습니다.</p>"+
  (canSend?"<p><button type='button' class='ksl-go' style='font-weight:700;padding:6px 14px'>가져오기 시작</button></p>":"<p style='color:#a02424'>업무일지 앱(PC) 처음 화면의 <b>협회 목록 열기</b> 단추로 이 화면을 열어야 앱으로 보낼 수 있습니다.</p>")+
  "<div class='ksl-prog'></div><p style='margin:8px 0 0;text-align:right'><button type='button' class='ksl-close'>닫기</button></p>";
 document.body.appendChild(bx);
@@ -54,14 +54,21 @@ go.onclick=function(){go.disabled=true;
 }
 function h(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function run(t){
-var d;try{d=JSON.parse(t);}catch(x){out.innerHTML="<p style='color:#a02424'>업무일지 앱의 ‘입력값 복사’로 복사한 내용이 아닙니다.</p>";return;}
+var d;try{d=JSON.parse(t);}catch(x){out.innerHTML="<p style='color:#a02424'>업무일지 앱의 ‘기록 복사하고 등록 화면 열기’로 복사한 내용이 아닙니다.</p>";return;}
 if(!d||d.k!=="ksl-fill"){out.innerHTML="<p style='color:#a02424'>업무일지 앱에서 복사한 내용이 아닙니다.</p>";return;}
 var dk=KN[d.kind]?d.kind:"trans",isEduK=dk==="edu"||dk==="program";
 if(dk!==pageKind){out.innerHTML="<p style='color:#a02424'><b>"+KN[dk]+" 기록입니다.</b> "+KS[dk]+"의 "+(dk==="week"?"작성":"신규 작성")+" 화면을 열고 다시 눌러 주세요.</p>";return;}
 if(dk==="week"){var rd=F.report_dt?F.report_dt.value:"";if(rd!==d.date){out.innerHTML="<p style='color:#a02424'><b>다른 주의 화면입니다.</b> 이 화면은 "+h(rd||"날짜 없음")+", 복사한 일지는 "+h(d.date)+"(월) 주입니다.</p><p><button type='button' class='ksl-goweek'>"+h(d.date)+" 주 화면으로 이동</button></p><p style='font-size:12px;margin:4px 0 0'>이동한 뒤 ‘업무일지 채우기’를 다시 누르고 Ctrl+V 하세요.</p>";box.querySelector(".ksl-goweek").onclick=function(){location.href="week_form.php?doc_type=C&report_dt="+encodeURIComponent(d.date);};return;}}
 var P=dk==="counsel"?"상담":"수어통역",N=dk==="counsel"?"상담":"통역",PS=dk==="counsel"?"상담사":"수어통역사";
 var done=[],warn=[],todo=[];
-function mark(el){el.style.background="#fff3b0";el.style.outline="2px solid #e0a73a";}
+// 같은 화면에 다른 기록을 다시 채울 때 앞 기록의 값이 남지 않게, 채우기 전 상태로 되돌리고 시작합니다.
+var OWN=/^(translater_nm|teacher_nm|aid_teacher_nm|lecture_nm|location_grp_nm|(edu|trans)_dt|(start|end)_time_[12]|edu_duration|trans_duration_\d|(edu|trans)_place|etc_type|edu_content|evaluation|program_nm|trans_support_type|req_type|job_yn|person_type\[\]|trans_type|content_type|trans_content|trans_result|etc_content_\d)$/;
+if(!F.__kslSnap)F.__kslSnap=[].slice.call(F.elements).filter(function(e){return OWN.test(e.name);}).map(function(e){return [e,e.value,e.checked];});
+else{F.__kslSnap.forEach(function(s){if(s[0].type==="radio"||s[0].type==="checkbox")s[0].checked=s[2];else s[0].value=s[1];});
+ (F.__kslMarks||[]).forEach(function(e){e.style.background="";e.style.outline="";});
+ if(window.__kslFillId&&window.__kslFillId!==d.id)warn.push("이 화면에 다른 기록을 먼저 채웠습니다. 의뢰인과 참석인원이 이 기록의 것인지 꼭 확인하세요.");}
+F.__kslMarks=[];
+function mark(el){F.__kslMarks.push(el);el.style.background="#fff3b0";el.style.outline="2px solid #e0a73a";}
 function text(name,val,label,max){var el=F.elements[name];if(!el){warn.push(label+": 입력칸을 찾지 못함");return;}if(val==null||val===""){return;}
  if(el.value&&el.value!==val&&(name==="translater_nm"||name==="teacher_nm"))warn.push((name==="teacher_nm"?"강사명":PS)+": 화면의 ‘"+el.value+"’을 ‘"+val+"’로 바꿈");
  if(max&&val.length>max)warn.push(label+": "+max+"자 제한보다 깁니다 ("+val.length+"자). 줄여 주세요.");
@@ -70,10 +77,11 @@ function pick(name,label,val,map){var els=F.querySelectorAll("[name='"+name+"']"
  if(!val){return;}if(!hit){warn.push(label+": ‘"+val+"’ 선택지를 찾지 못함");return;}hit.checked=true;mark(hit.parentNode||hit);try{hit.dispatchEvent(new Event("change",{bubbles:true}));}catch(x){}done.push(label);}
 function lab(el){var n=el.nextSibling,s="";while(n&&!(n.nodeType===1&&n.tagName==="INPUT")){s+=n.textContent||"";n=n.nextSibling;if(s.trim().length>10)break;}return s.replace(/\s+/g," ").trim();}
 if(dk==="week"){
-var DN="월화수목금토일",changed=[];
-for(var wi=0;wi<7;wi++){var wel=F.elements["etc_content_"+(wi+1)],wv=(d.days&&d.days[wi])||"";if(!wel){warn.push(DN.charAt(wi)+"요일 기타: 입력칸을 찾지 못함");continue;}if(!wv)continue;
+var DN="월화수목금토일",changed=[],left=[];
+for(var wi=0;wi<7;wi++){var wel=F.elements["etc_content_"+(wi+1)],wv=(d.days&&d.days[wi])||"";if(!wel){warn.push(DN.charAt(wi)+"요일 기타: 입력칸을 찾지 못함");continue;}if(!wv){if(wel.value.trim())left.push(DN.charAt(wi));continue;}
  var wcur=wel.value.replace(/\s+$/,"");if(wcur&&wcur!==wv)changed.push(DN.charAt(wi));wel.value=wv;mark(wel);done.push(DN.charAt(wi)+"요일 기타");}
 if(changed.length)warn.push("이미 적혀 있던 "+changed.join("·")+"요일 기타 내용을 앱 내용으로 바꿨습니다. 확인하세요.");
+if(left.length)warn.push("앱에는 비어 있는 "+left.join("·")+"요일 기타에 협회 화면의 내용이 남아 있습니다. 필요 없으면 직접 지우세요.");
 var tcn=0;for(var tj=1;tj<=7;tj++){var tel=F.elements["trans_content_"+tj];if(tel&&tel.value.trim())tcn++;}
 todo.push(tcn?"통역및상담 칸은 협회 시스템이 채운 그대로 두었습니다. 빠진 건이 없는지 확인하세요.":"통역및상담 칸이 비어 있습니다. 이 주의 통역·상담을 먼저 등록했는지 확인하세요.");
 d.client="";d.deafNames="";d.hearingNames="";
@@ -123,16 +131,22 @@ html+="<p style='margin:8px 0 4px'><b>직접 할 일</b></p><ol style='margin:0;
 if(F.req_name&&!F.req_name.value){html+="<li>의뢰인 선택: <button type='button' class='ksl-client'>‘"+h(d.client)+"’ 검색 창 열기</button></li>";}
 var dn=(d.deafNames||"").split(/[,，]/).map(function(s){return s.trim();}).filter(Boolean),hn=(d.hearingNames||"").split(/[,，]/).map(function(s){return s.trim();}).filter(Boolean);
 if(dn.length)html+="<li>참석인원(농인) 선택: "+dn.map(function(n,i){return "<button type='button' class='ksl-person' data-kind='deaf' data-name='"+h(n)+"'>"+h(n)+"</button>";}).join(" ")+"</li>";
+else if(!isEduK&&dk!=="week")html+="<li>앱에 참석 농인이 적혀 있지 않습니다. 함께한 분이 있으면 참석인원(농인)에서 선택하세요.</li>";
 if(hn.length)html+="<li>"+(dk==="edu"?"수강인원":dk==="program"?"프로그램실인원":"참석인원(청인)")+" 선택: "+hn.map(function(n){return "<button type='button' class='ksl-person' data-kind='hearing' data-name='"+h(n)+"'>"+h(n)+"</button>";}).join(" ")+"</li>";
 todo.forEach(function(x){html+="<li>"+h(x)+"</li>";});
 var linked=false;try{linked=!!(window.opener&&!window.opener.closed);}catch(x){linked=false;}
 html+="<li>내용을 확인한 뒤 화면 아래 <b>등록</b>을 직접 누르세요.</li>"+(linked?"<li>등록되면 앱에 <b>입력 완료</b>가 자동으로 표시됩니다.</li>":"<li>앱으로 돌아가 <b>등록 완료로 표시</b>를 누르세요. (앱의 ‘등록 화면 열기’로 연 화면이면 자동으로 표시됩니다.)</li>")+"</ol>";
-window.__kslFillId=d.id;window.__kslFillKind=dk;
+window.__kslFillId=d.id;window.__kslFillKind=dk;window.__kslFillSig=d.sig;
 if(!F.__kslHooked){F.__kslHooked=true;
- var notify=function(){var id=window.__kslFillId;if(!id||window.__kslNotified===id)return;window.__kslNotified=id;try{if(window.opener&&!window.opener.closed)window.opener.postMessage({k:"ksl-registered",id:id,kind:window.__kslFillKind},APP);}catch(x){}};
- var nativeSubmit=F.submit;F.submit=function(){notify();return nativeSubmit.call(F);};
- F.addEventListener("submit",function(e){setTimeout(function(){if(!e.defaultPrevented)notify();},0);});}
-out.innerHTML=html;ta.value="";ta.style.display="none";box.querySelector("p").style.display="none";
+ var notify=function(){var id=window.__kslFillId;if(!id||window.__kslNotified===id)return;window.__kslNotified=id;try{if(window.opener&&!window.opener.closed)window.opener.postMessage({k:"ksl-registered",id:id,kind:window.__kslFillKind,sig:window.__kslFillSig},APP);}catch(x){}};
+ // 제출이 실제로 진행되어 화면이 넘어갈 때 앱에 알립니다. 제출이 막히거나 응답이 없으면 알리지 않습니다.
+ var sentAt=0,arm=function(){var tg=F.target;if(tg&&!/^_(self|top|parent)$/.test(tg))notify();else sentAt=Date.now();};
+ window.addEventListener("pagehide",function(){if(sentAt&&Date.now()-sentAt<60000)notify();});
+ var nativeSubmit=F.submit;F.submit=function(){var r=nativeSubmit.call(F);arm();return r;};
+ F.addEventListener("submit",function(e){setTimeout(function(){if(!e.defaultPrevented)arm();},0);});}
+html+="<p style='margin:8px 0 0'><button type='button' class='ksl-again'>다른 기록 붙여넣기</button></p>";
+var tip=box.querySelector("p");out.innerHTML=html;ta.value="";ta.style.display="none";tip.style.display="none";
+out.querySelector(".ksl-again").onclick=function(){ta.style.display="";tip.style.display="";ta.focus();box.scrollTop=0;};
 if(dk==="week"&&!(F.modify&&F.modify.value)&&window.fetch){var wend=new Date(d.date+"T00:00:00Z");wend.setUTCDate(wend.getUTCDate()+6);wend=wend.toISOString().slice(0,10);
  fetch("week_list.php?doc_type=C",{credentials:"same-origin"}).then(function(r){return r.text();}).then(function(t){
   var re=/week_detail\('(\d+)'\)[^>]*>\s*([\d-]{10})/g,mm,hits=[];while((mm=re.exec(t))){if(mm[2]>=d.date&&mm[2]<=wend)hits.push(mm);}

@@ -3,7 +3,8 @@
 const base = require("@playwright/test");
 const { createKbdeaf } = require("./fixtures/kbdeaf");
 
-const BASE = "http://localhost:4173";
+const PORT = process.env.PORT || "4173";      // 나눠서 동시에 돌릴 때는 묶음마다 다른 번호
+const BASE = "http://localhost:" + PORT;
 // 기본 "오늘": 2026-03-11(수) 오전 10시(한국 시간). 날짜에 따라 결과가 달라지지 않게 고정합니다.
 const DEFAULT_NOW = "2026-03-11T10:00:00+09:00";
 const CODES = { admin: "11111111", lee: "22222222", park: "33333333" };
@@ -50,18 +51,18 @@ const test = base.test.extend({
       await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
       await context.clock.setFixedTime(new Date(opts.now || DEFAULT_NOW));
       // 앱이 복사한 내용을 기억해 두기 (실제 복사도 그대로 함)
-      await context.addInitScript(() => {
-        if (location.port !== "4173" || !navigator.clipboard) return;
+      await context.addInitScript(port => {
+        if (location.port !== port || !navigator.clipboard) return;
         const orig = navigator.clipboard.writeText.bind(navigator.clipboard);
         navigator.clipboard.writeText = t => { window.__copied = t; return orig(t).catch(() => {}); };
-      });
+      }, PORT);
       await context.route("http://www.kbdeaf.or.kr/**", route => {
         const req = route.request();
         const out = kbdeaf.handle(req.method(), req.url(), req.postData());
         return route.fulfill({ status: out.status, contentType: "text/html; charset=utf-8", body: out.body });
       });
       // 진짜 바깥 인터넷으로 나가는 요청은 막기
-      await context.route(/^https?:\/\/(?!localhost:4173|www\.kbdeaf\.or\.kr)/, route => route.abort());
+      await context.route(new RegExp("^https?://(?!localhost:" + PORT + "|www\\.kbdeaf\\.or\\.kr)"), route => route.abort());
       const page = await context.newPage();
       page.dialogs = [];
       page.on("dialog", d => { page.dialogs.push(d.message()); d.accept().catch(() => {}); });

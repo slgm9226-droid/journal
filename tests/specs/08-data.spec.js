@@ -1,7 +1,7 @@
 // 데이터 지키기: 선택 삭제(10), 오프라인 저장, 두 기기 충돌, 옛 기록 받아 주기, fill.js와 FILLER 일치
 const fs = require("fs");
 const path = require("path");
-const { test, expect, CODES, join, synced, transRec } = require("../helpers");
+const { test, expect, BASE, CODES, join, synced, transRec } = require("../helpers");
 const { tokenFor } = require("../gas-mock/gas");
 
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -109,7 +109,7 @@ test("옛 형식으로 저장된 기록도 열림 (normalize)", async ({ device 
   await phone.reload();
   const item = phone.locator("[data-open]", { hasText: "옛기록씨" });
   await expect(item).toContainText("통역");
-  await expect(item.locator(".chip")).toHaveText("작성 중 1");     // 입력 대기였지만 영역이 비어 작성 중으로
+  await expect(item.locator(".chip")).toHaveText("작성 중");     // 입력 대기였지만 영역이 비어 작성 중으로
   await item.click();                                    // 작성 중이라 휴대폰에서는 바로 작성 화면
   await expect(phone.locator(".kind-tag")).toHaveText("통역 기록");
   await expect(phone.locator('input[name="client"]')).toHaveValue("옛기록씨");
@@ -128,7 +128,7 @@ test("상태 다시 판단: 입력 완료는 그대로, 바뀐 것 없는 기록
   const phone = await device("phone");
   await join(phone, CODES.lee);
   await synced(phone);
-  await expect(phone.locator("[data-open]", { hasText: "영역빠짐" }).locator(".chip")).toHaveText("작성 중 1");
+  await expect(phone.locator("[data-open]", { hasText: "영역빠짐" }).locator(".chip")).toHaveText("작성 중");
   await expect(phone.locator("[data-open]", { hasText: "다채움" }).locator(".chip")).toHaveText("입력 대기");
   await phone.locator('[data-filter="done"]').click();
   await expect(phone.locator("[data-open]", { hasText: "완료건" }).locator(".chip")).toHaveText("입력 완료");
@@ -151,7 +151,7 @@ test("채우기 스크립트는 fill.js 한 곳에만 있음", async ({ device }
   await pc.locator("#settings-btn").click();
   const href = await pc.locator("#bm").getAttribute("href");
   expect(href).toMatch(/^javascript:/);
-  expect(href).toContain("http://localhost:4173/fill.js?v=");
+  expect(href).toContain(BASE + "/fill.js?v=");
 });
 
 test("sw.js 캐시 이름과 아이콘 번호", () => {
