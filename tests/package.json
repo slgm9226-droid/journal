@@ -1,0 +1,12 @@
+{
+  "name": "ksl-journal-tests",
+  "private": true,
+  "description": "수어센터 업무일지 앱 테스트 (가짜 서버·가짜 협회 화면만 사용)",
+  "scripts": {
+    "test": "playwright test",
+    "mock": "node gas-mock/server.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

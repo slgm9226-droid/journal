@@ -1,10 +1,10 @@
-// 수어센터 업무일지 채우기 — 기존 협회 신규 작성 화면의 입력칸만 채웁니다. 등록 버튼은 누르지 않습니다.
+// 수어센터 업무일지 채우기 — 협회 시스템 등록 화면의 입력칸만 채웁니다. 등록 버튼은 누르지 않습니다.
 (function(){
 var F=document.transForm;
 var APP=(document.currentScript&&document.currentScript.src)?new URL(document.currentScript.src).origin:"*";
 var path=location.pathname,pageKind=/week_form\.php/.test(path)?"week":/edu2_form\.php/.test(path)?"program":/edu_form\.php/.test(path)?"edu":/trans_form\.php/.test(path)?((F&&F.doc_type&&F.doc_type.value==="C")?"counsel":"trans"):"";
 var KN={trans:"통역",counsel:"상담",edu:"수어교육",program:"기타프로그램",week:"주간업무일지"},KS={trans:"통역관리",counsel:"상담관리",edu:"수어교육관리",program:"기타프로그램관리",week:"주간업무관리"};
-if(!F||!pageKind){if(/\/trans_admin\//.test(path)){importPanel();return;}alert("기존 통역·상담·수어교육·기타프로그램·주간업무일지의 작성 화면에서 눌러 주세요.");return;}
+if(!F||!pageKind){if(/\/trans_admin\//.test(path)){importPanel();return;}alert("협회 시스템의 통역·상담·수어교육·기타프로그램·주간업무일지 작성 화면에서 눌러 주세요.");return;}
 if((F.trans_seq&&F.trans_seq.value)||(F.edu_seq&&F.edu_seq.value)){alert("이미 등록된 기록 화면입니다. ‘신규등록’ 화면에서 사용하세요.");return;}
 var old=document.getElementById("ksl-fill");if(old)old.remove();
 var box=document.createElement("div");box.id="ksl-fill";
