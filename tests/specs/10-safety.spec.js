@@ -43,7 +43,7 @@ test("두 탭에서 오프라인으로 적어도 서로 지우지 않음", async
 async function loseReply(p) {
   let lost = 0;
   await p.route("**/exec", async route => { await route.fetch(); lost++; await route.abort(); });
-  return { lost: () => lost, stop: () => p.unroute("**/exec") };
+  return { lost: () => lost, stop: () => p.unrouteAll({ behavior: "wait" }) };     // 처리 중인 요청이 끝난 뒤에 뗌
 }
 
 for (const [name, button] of [["통역", "#new"], ["상담", "#new-counsel"], ["수어교육", "#new-edu"]])
