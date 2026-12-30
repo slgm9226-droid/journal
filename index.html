@@ -7,8 +7,8 @@
 <style>
 /* 색·간격 기준 */
 :root{color-scheme:light;
- --ink:#1b232c;--muted:#5f6b78;--faint:#8a95a1;--line:#dfe3e8;--line2:#c6cdd5;--field:#7f8a96;--bg:#eef0f2;--paper:#fff;--soft:#f5f6f8;
- --brand:#1f5b6b;--brand-pale:#e3eef1;--green:#11684f;--green-pale:#e3f2ea;--amber:#fff3d6;--amber-line:#efd697;--amber-ink:#664500;--red:#a3262a;
+ --ink:#1b232c;--muted:#52606d;--faint:#8a95a1;--line:#dfe3e8;--line2:#c6cdd5;--field:#7f8a96;--bg:#f2f4f6;--paper:#fff;--soft:#f5f6f8;
+ --brand:#1f5b6b;--brand-pale:#e6f2f5;--brand-ink:#13414e;--tool:#f3f5f7;--green:#11684f;--green-pale:#e3f2ea;--amber:#fff3d6;--amber-line:#efd697;--amber-ink:#664500;--red:#a3262a;
  --k-trans:#2a57c2;--k-counsel:#11795a;--k-edu:#6c48b5;--k-program:#ac5715;--k-week:#3d6475;
  --head:57px;--r:8px}
 *{box-sizing:border-box}
@@ -31,6 +31,13 @@ button{cursor:pointer;border:1px solid var(--line2);border-radius:var(--r);paddi
 button:disabled{opacity:.45;cursor:default}
 button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
 @media(hover:hover){button.primary:hover{background:#184c59}}
+/* 고른 것은 옅은 바탕과 테두리·체크로, 진한 바탕은 저장처럼 그 화면에서 할 일 하나에만 씁니다. */
+.chips button,.tabs button{position:relative}
+.chips button[aria-pressed=true],.tabs:not(.status) button[aria-pressed=true]{background:var(--brand-pale);border-color:var(--brand);color:var(--brand-ink);box-shadow:inset 0 0 0 1px var(--brand)}
+.chips button[aria-pressed=true]::after{content:"✓";content:"✓" / "";position:absolute;top:2px;right:4px;font-size:11px;line-height:1.2;font-weight:800;color:var(--brand)}
+button.pale{background:var(--brand-pale);border-color:var(--brand);color:var(--brand-ink)}
+/* 값을 고르는 단추와 달리, 누르면 바로 일하는 작은 단추 */
+.bar>button,.time button,.kind-change,dl.copy button,.split-tools button,.split-next{background:var(--tool);border-radius:6px}
 button.ghost{background:transparent;border-color:transparent;color:var(--brand)}
 button.danger{color:var(--red)}
 .big{width:100%;font-size:17px;min-height:52px}
@@ -83,14 +90,11 @@ body:has(.bottom) .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
 /* 목록 */
 .new-row-label{margin:4px 0 8px;color:var(--muted);font-size:14px;font-weight:700}
 .new-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.new-row button{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;text-align:left;min-height:48px;padding:8px 12px;font-size:17px;font-weight:800;color:var(--kc)}
+.new-row button{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;text-align:left;min-height:48px;padding:8px 12px;font-size:17px;font-weight:700}
 .new-row button small{color:var(--muted);font-size:14px;font-weight:500}
 .new-row #new-week{grid-column:1/-1}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0}
 .tabs button{min-height:36px;padding:4px 12px;font-size:14px;font-weight:600}
-.tabs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-.tabs.kinds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.tabs.kinds::-webkit-scrollbar{display:none}
-.tabs.kinds button{flex:0 0 auto}
 .tabs.status{gap:0;margin-top:14px;border-bottom:1px solid var(--line)}
 .tabs.status button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;min-height:42px;padding:6px 12px 6px 2px;margin-right:12px;color:var(--muted);font-size:15px}
 .tabs.status button[aria-pressed=true]{background:none;color:var(--ink);border-bottom-color:var(--ink);font-weight:800}
@@ -136,12 +140,11 @@ fieldset{border:0;padding:0;margin:14px 0 0;min-width:0}
 legend{font-weight:700;font-size:14px;padding:0;margin-bottom:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:44px;padding:6px 12px;font-size:15px;font-weight:600}
-.chips button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
 .chips button.suggest{border-color:#d9a436;box-shadow:inset 0 0 0 1px #d9a436}
 .chips.small{margin-top:6px}
-.chips.small button{min-height:36px;font-size:13px;padding:4px 10px;font-weight:500;background:var(--soft);border-color:var(--soft)}
-.chips.small button:hover{border-color:var(--line2)}
-.chips.small button[aria-pressed=true]{background:var(--brand);border-color:var(--brand)}
+.chips.small button{min-height:36px;font-size:14px;padding:4px 10px;font-weight:500}
+.chips.small button:not([aria-pressed=true]){background:var(--soft);border-color:var(--soft)}
+.chips.small button:not([aria-pressed=true]):hover{border-color:var(--line2)}
 .chips .more{background:transparent!important;border:1px dashed var(--line2)!important}
 .chips .person{min-height:38px;font-size:14px}
 .calc{font-size:14px;color:var(--muted);margin:6px 0 0}
@@ -151,7 +154,39 @@ legend{font-weight:700;font-size:14px;padding:0;margin-bottom:6px}
 .overlap-warn{margin:8px 0 0;padding:10px 12px;border-radius:var(--r);background:var(--amber);border:1px solid var(--amber-line);color:var(--amber-ink);font-size:14px}
 details.more-field summary,details.copy-from summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}
 details.copy-from>p{margin:0 0 8px}
-.bottom{position:sticky;bottom:0;z-index:3;background:#fff;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+/* 병원 방문 나누기 */
+.visit-split{margin:22px 0 0}
+.visit-split>summary{font-size:15px;font-weight:700;min-height:44px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.split-body>p{margin:10px 0 8px}
+.visit-split .chips{gap:8px}
+.visit-split .chips.small button:not([aria-pressed=true]){background:#fff;border-color:var(--line2)}
+.visit-split .chips.small button{min-height:44px;font-size:15px;padding:4px 12px}
+.split-rows{list-style:none;margin:12px 0 0;padding:0}
+.split-rows>li:has(>[aria-expanded=true]){background:var(--soft)}
+.split-rows>li{margin:0 -10px;padding:0 10px;border-top:1px solid var(--line);scroll-margin:120px 0 130px}
+.split-head{width:100%;min-height:52px;padding:8px 26px 8px 0;border:0;border-radius:0;background:none;position:relative;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;text-align:left;font-weight:400;font-size:16px;color:var(--ink)}
+.split-head b{font-size:17px}
+.split-head::after{content:"";position:absolute;right:6px;top:18px;width:8px;height:8px;border:solid var(--faint);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.split-head[aria-expanded=true]::after{transform:rotate(-135deg);top:23px}
+.split-place{flex-basis:100%;font-size:15px;overflow-wrap:anywhere;color:var(--muted)}
+.split-miss{font-size:14px;font-weight:700;padding:1px 8px;border-radius:4px;background:var(--amber);color:var(--amber-ink)}
+.split-over{font-weight:700;color:#8f5600}
+.split-place:empty,.split-miss:empty,.split-text:empty,#split-sum:empty{display:none}
+.split-miss.ok{background:var(--green-pale);color:var(--green)}
+.visit-split>summary small{font-weight:400;font-size:14px;color:var(--muted)}
+.split-edit{padding:4px 0 14px}
+.split-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.split-tools .mins{display:flex;align-items:center;gap:8px;font-size:15px}
+.split-tools button,.split-next{min-height:44px;padding:4px 10px;font-size:15px}
+.split-tools .mins button{min-width:56px}
+.split-next{margin-top:12px}
+.split-say{align-self:center;min-width:30px;font-size:15px;color:var(--muted)}
+.split-over{margin:8px 0 0;font-size:15px}
+.split-text{margin:6px 0 0;font-size:15px;overflow-wrap:anywhere}
+.split-body>.split-text{margin:12px 0 0}
+#split-sum{margin:0 0 8px;font-size:15px;text-align:center}
+.bottom{position:sticky;bottom:0;z-index:3;background:#fff;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -2px 8px rgba(20,35,45,.06)}
+#ed input,#ed textarea{scroll-margin:130px 0 120px}
 .bottom .actions{margin:0}
 .bottom button{min-height:52px}
 .bottom .primary{flex:1}
@@ -339,10 +374,8 @@ function blankRecord(kind="trans"){
   kind = KINDS[kind] ? kind : "trans";
   if (kind === "week") return {...blankRecordShape(), id:makeId(), kind, owner:S.settings.name, interpreter:S.settings.name, date:mondayOf(koreaDate()), w7:"일요일 휴일", created:nowIso(), updated:nowIso()};
   if (kind === "edu" || kind === "program") return {...blankRecordShape(), id:makeId(), kind, owner:S.settings.name, interpreter:S.settings.name, date:koreaDate(), created:nowIso(), updated:nowIso()};
-  return {id:makeId(), kind, owner:S.settings.name, status:"draft", interpreter:S.settings.name, date:koreaDate(), start:"", end:"",
-    place:"", program:"", division:"", request:"", consultType:"", targets:S.settings.defaultTargets === false ? [] : ["농인","청인"], method:S.settings.defaultMethod === false ? "" : KINDS[kind].defaultMethod, area:"",
-    client:"", content:"", result:"", pendingResult:false, deafNames:"", hearingNames:"", needsCorrection:false,
-    created:nowIso(), updated:nowIso(), rev:""};
+  return {...blankRecordShape(), id:makeId(), kind, owner:S.settings.name, interpreter:S.settings.name, date:koreaDate(), targets:S.settings.defaultTargets === false ? [] : ["농인","청인"], method:S.settings.defaultMethod === false ? "" : KINDS[kind].defaultMethod,
+    created:nowIso(), updated:nowIso()};
 }
 function normalize(v){
   if (!v || typeof v !== "object" || typeof v.id !== "string" || !/^[A-Za-z0-9-]{5,80}$/.test(v.id)) return null;
@@ -483,7 +516,19 @@ let storageOk = true;
 const isAdmin = () => S.settings.role === "admin";
 let seenRaw = null;      // 이 탭이 마지막으로 읽거나 쓴 보관 내용
 let session = 0;         // 연결이 바뀔 때마다 올라가는 번호. 앞 연결에서 늦게 온 응답을 버릴 때 씁니다.
-const pack = it => ({rec:it.rec, base:it.base, dirty:it.dirty, theirs:it.theirs, conflicts:it.conflicts});
+const pack = it => ({rec:it.rec, base:it.base, dirty:it.dirty, theirs:it.theirs, conflicts:it.conflicts, split:it.split && it.split.on.length ? it.split : null});
+/* 병원 방문 나누기에서 고르던 내용 (이 기기에만 보관) */
+function readSplit(v){
+  const on = v && Array.isArray(v.on) ? SPLIT_STEPS.map(x => x.k).filter(k => v.on.includes(k)) : []; if (!on.length) return null;
+  const out = {on, mins:{}, say:{}, place:{}, pharm: typeof v.pharm === "string" ? v.pharm.slice(0,40) : ""};
+  for (const {k} of SPLIT_STEPS) {
+    const m = v.mins && v.mins[k], t = v.say && v.say[k];
+    if (Number.isInteger(m) && m >= 1 && m <= 1440) out.mins[k] = m;
+    if (Array.isArray(t)) out.say[k] = t.filter(x => typeof x === "string");
+    if (v.place && typeof v.place[k] === "string") out.place[k] = v.place[k].slice(0,100);
+  }
+  return out;
+}
 function readStore(text){
   const raw = JSON.parse(text || "null"); if (!raw || typeof raw !== "object") return null;
   const st = raw.settings || {};
@@ -491,7 +536,7 @@ function readStore(text){
     settings: {token: typeof st.token === "string" ? st.token : "", name: String(st.name || "").slice(0,20), role: st.role === "admin" ? "admin" : (st.role ? "interpreter" : ""),
       defaultMethod: st.defaultMethod !== false, defaultTargets: st.defaultTargets !== false},
     items: (Array.isArray(raw.items) ? raw.items : []).map(it => ({rec:normalize(it.rec), base:it.base ? normalize(it.base) : null, dirty:!!it.dirty, theirs: it.theirs ? normalize(it.theirs) : null,
-      conflicts: Array.isArray(it.conflicts) ? it.conflicts.filter(f => FIELDS.includes(f) || f === "status") : []})).filter(it => it.rec),
+      conflicts: Array.isArray(it.conflicts) ? it.conflicts.filter(f => FIELDS.includes(f) || f === "status") : [], split:readSplit(it.split)})).filter(it => it.rec),
     lastSync: typeof raw.lastSync === "string" ? raw.lastSync : ""
   };
 }
@@ -527,7 +572,7 @@ function absorb(){
     const base = rev(other) !== rev(o) ? other.base : mine.base;
     const {merged} = merge3(o ? o.rec : null, mine.rec, other.rec);
     merged.rev = base ? base.rev : "";
-    Object.assign(mine, {rec:merged, base, dirty:true, theirs:mine.theirs || other.theirs, conflicts:mine.theirs ? mine.conflicts : other.conflicts});
+    Object.assign(mine, {rec:merged, base, dirty:true, theirs:mine.theirs || other.theirs, conflicts:mine.theirs ? mine.conflicts : other.conflicts, split:other.split});
   }
   return true;
 }
@@ -589,6 +634,7 @@ async function syncNow(){
   const before = signature(), mySession = session;
   try {
     const sending = S.items.filter(it => it.dirty && !it.theirs).slice(0, 100).map(it => ({it, snap:clone(it.rec), baseRev: it.base ? it.base.rev : ""}));
+    for (const {it, snap} of sending) it.sent = [...(it.sent || []), snap].slice(-5);
     const known = {}; for (const it of S.items) if (it.base) known[it.rec.id] = it.base.rev;
     const res = await api({action:"sync", token:S.settings.token, changes:sending.map(x => ({rec:x.snap, baseRev:x.baseRev})), known});
     absorb();
@@ -603,13 +649,15 @@ async function syncNow(){
       it.error = "";
       if (r.ok) {
         const sent = normalize({...snap, rev:r.rev, owner: isAdmin() ? snap.owner : S.settings.name});
-        it.base = sent;
+        it.base = sent; it.sent = null;
         if (same({...it.rec, rev:""}, {...snap, rev:""})) { it.rec = clone(sent); it.dirty = false; } else it.rec.rev = r.rev;
         if (it.rec.status === "deleted" && !it.dirty) S.items = S.items.filter(x => x !== it);
       } else if (r.conflict) {
         const theirs = normalize(r.theirs);
         if (!theirs) { it.base = null; again = true; continue; }
-        const {merged, conflicts} = merge3(it.base, it.rec, theirs);
+        // 저장은 됐는데 답만 끊겼던 경우: 서버에 있는 것이 이 기기가 보낸 내용이면 그것을 바탕으로 이어서 저장합니다.
+        const mineSaved = (it.sent || []).some(x => stateSig(x) === stateSig(theirs));
+        const {merged, conflicts} = merge3(mineSaved ? theirs : it.base, it.rec, theirs);
         if (conflicts.length) { it.theirs = theirs; it.conflicts = conflicts; }
         else { it.rec = merged; it.base = theirs; again = true; }
       } else if (r.error) { it.error = r.error; }
@@ -623,7 +671,7 @@ async function syncNow(){
         if (local && !local.dirty) S.items = S.items.filter(x => x !== local);
         continue;
       }
-      if (local) { local.rec = clone(rec); local.base = rec; }
+      if (local) { local.rec = clone(rec); local.base = rec; local.split = null; }
       else S.items.push({rec:clone(rec), base:rec, dirty:false, theirs:null, conflicts:[]});
     }
     S.lastSync = nowIso(); net = {ok:true, error:""};
@@ -710,20 +758,22 @@ function flushPeople(){
 function leaveEdit(){
   if (view.name !== "edit") return;
   flushPeople();
-  const it = findItem(view.id);
+  const it = findItem(view.id), n = finishSplit(it, true);
+  if (n > 0) splitToast(n);
   if (it && !hasContent(it) && !it.rec.start && !it.rec.end) { S.items = S.items.filter(x => x !== it); persist(); }
   else syncNow();
 }
 
 /* 다른 기기·다른 탭에서 바뀐 내용을 열려 있는 작성 화면에 맞춥니다. */
-let editSync = null, editSig = "", editShape = "";
+let editSync = null, editSig = "", editShape = "", editSplit = "";
+const splitSig = item => JSON.stringify(pack(item).split);
 const shapeOf = r => kindOf(r) + (isWeek(r) ? r.date : "");
 const stateSig = r => contentSig(r) + r.status + r.needsCorrection;
 function refreshEdit(){
   if (view.name !== "edit" || !editSync) return;
   const item = findItem(view.id);
   if (!item) { go("list"); toast("다른 기기에서 삭제한 기록입니다."); return; }
-  if (stateSig(item.rec) === editSig) return;
+  if (stateSig(item.rec) === editSig && splitSig(item) === editSplit) return;
   if (shapeOf(item.rec) !== editShape) { render(false); return; }
   for (const el of $("#ed").elements) {
     if (!el.name || el.name === "weekpick" || !(el.name in item.rec)) continue;
@@ -1058,6 +1108,7 @@ function editHTML(item){
   '<fieldset><legend id="lg-division">분류</legend>'+chipsHTML("division",false,"",r)+'</fieldset>'+
   '<fieldset><legend id="lg-request">의뢰방법</legend>'+chipsHTML("request",false,"",r)+'</fieldset>'+
   (isCounsel(r) ? '<fieldset><legend id="lg-consultType">상담구분 <span class="muted">(선택)</span></legend>'+chipsHTML("consultType",false,"",r)+'</fieldset>' : "")+
+  (kindOf(r) === "trans" ? '<details class="visit-split" id="split" hidden'+(item.split && item.split.on.length ? " open" : "")+'><summary><span>병원 방문 나누기 <small>접수·진료·수납을 따로 적을 때</small></span></summary><div class="split-body" id="split-body"></div></details>' : "")+
   '<h3>'+L.name+'</h3>'+
   '<label class="f">'+L.content+'<textarea name="content" maxlength="4000" placeholder="'+esc(L.contentPh)+'">'+esc(r.content)+'</textarea></label>'+
   '<fieldset><legend id="lg-area">'+L.area+'</legend><div id="area-chips"></div></fieldset>'+
@@ -1072,9 +1123,154 @@ function editHTML(item){
   '<details class="more-field"'+(r.program ? " open" : "")+'><summary>프로그램명 (선택)</summary>'+
   '<label class="f">프로그램명<input name="program" maxlength="100" value="'+esc(r.program)+'"></label></details>'+
   '<div class="actions del-row"><button type="button" class="danger ghost" id="del-edit">이 기록 삭제</button></div></form>'+
-  '<div class="bottom"><div class="actions"><button type="button" class="primary" id="done-edit">저장하고 목록으로</button>'+
+  '<div class="bottom"><p id="split-sum" role="status"></p><div class="actions"><button type="button" class="primary" id="done-edit">저장하고 목록으로</button>'+
   (wide() ? '<button type="button" id="to-detail">PC 입력 화면</button>' : "")+'</div></div>';
 }
+/* ---------- 병원 방문 나누기 ----------
+   협회 시스템에는 병원 한 번 방문을 접수·검사·진료·수납·약국처럼 창구별로 한 건씩 등록합니다.
+   결과 문장은 누른 것만 넣고, 누르지 않으면 비워 두어 ‘작성 중’으로 남깁니다. */
+const SPLIT_STEPS = [
+  {k:"접수", desk:"접수대", min:10, at:/접수|원무/, past:/접수/, content:"진료 접수", say:[["접수·대기","진료를 접수하고 대기함."]]},
+  {k:"검사", desk:"검사실", min:20, at:/검사실|촬영실|초음파실|방사선실|내시경실/, content:"진료 전 검사", say:[["진료 전 검사","진료 전 검사를 진행함."]]},
+  {k:"채혈", desk:"채혈실", min:10, at:/채혈/, content:"피검사를 위한 채혈", say:[["채혈","피검사를 위해 채혈함."],["소변검사","소변검사를 진행함."]]},
+  {k:"진료", desk:"진료실", min:20, at:/진료실|상담실|응급실|병실/, content:"진료", say:[["약 그대로 처방","상태가 잘 유지되고 있어 약은 그대로 처방하기로 함."],["약 바꿔 처방","약을 바꾸어 처방하기로 함."],["검사 결과 설명","검사 결과에 대한 설명을 들음."],["경과 지켜보기","경과를 지켜보기로 함."]]},
+  {k:"처치·치료", desk:"처치실", min:20, at:/처치실|주사실|치료실|수술실/, content:"처치 및 치료", say:[["주사","주사 처치를 받음."],["물리치료","물리치료를 받음."],["소독","소독 처치를 받음."]]},
+  {k:"수납·예약", desk:"접수대", min:10, at:/수납|접수|원무/, past:/수납/, content:"진료비 수납 등", say:[["수납","진료비를 수납함."],["처방전 받음","처방전을 수령함."],["다음 진료 예약","다음 진료일을 예약함."]]},
+  {k:"약국", desk:"", min:10, content:"처방약 수령 및 복약지도", say:[["약 받음","처방약을 수령하고 복용법을 안내받음."]]}
+];
+const DENTAL_SAY = [["검진·상담","치과 검진을 받고 상담함."],["치아 본뜨기","치아 본뜨기 작업을 함."],["충치치료","충치치료를 받음."],["신경치료","신경치료를 받음."],["스케일링","스케일링을 받음."]];
+const DEPTS = ["정신건강의학과","마취통증의학과","가정의학과","재활의학과","영상의학과","비뇨의학과","이비인후과","소아청소년과","산부인과","내분비대사내과","소화기내과","신장내과","순환기내과","호흡기내과","정형외과","신경외과","성형외과","피부과","신경과","내과","외과","안과","치과"];
+const HOSPITAL = /병원|의원(?!회)|의료원|한의원|보건소|클리닉|치과|안과|내과|외과|피부과|신경과|산부인과|소아과|청소년과|이비인후과|비뇨기과|정신과|의학과/;
+const canSplit = r => kindOf(r) === "trans" && r.status !== "done" && r.status !== "deleted" && (r.area === "의료통역" || (!r.area && HOSPITAL.test(r.place)));
+/* 장소를 ‘병원 이름(과)’과 ‘창구’로 가릅니다. 예) 가나병원 안과 2번 진료실 → 가나병원 안과 / 2번 진료실 */
+const DESK = /(접수대|접수부|접수처|수납처|수납대|원무과|원무팀|검사실|채혈실|진료실|처치실|상담실|촬영실|주사실|치료실|초음파실|방사선실|내시경실|수술실|회복실|응급실|병실)$/;
+const DESK_PRE = /(^|\s)(제?\d+(번|호|층|호실)?|혈액|소변|초음파|심전도|골밀도|내시경|신체|청력|시력|물리|통증|레이저|CT|MRI|엑스레이|X-?(ray|레이))$/i;
+function splitBase(place){
+  const p = place.trim(); if (!DESK.test(p)) return p;
+  const word = p.split(/\s+/).pop(), left = word.replace(DESK, "").replace(/제?\d+(번|호)?$/, "");
+  let rest = p.slice(0, p.length-word.length).trim();
+  if (HOSPITAL.test(left) || DEPTS.some(d => left.endsWith(d))) return (rest+" "+left).trim();   // 붙여 쓴 ‘안과진료실’
+  while (DESK_PRE.test(rest)) rest = rest.replace(DESK_PRE, "").trim();
+  return rest;
+}
+const deskOf = place => DESK.test(place.trim()) ? place.trim().slice(splitBase(place).length).trim() : "";
+const hhmm = m => String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+/* 머문 시간을 고른 단계에 나눕니다. 남는 시간은 진료(없으면 가장 긴 단계)에, 모자라면 비율대로 줄입니다. */
+function splitMinutes(steps, total){
+  const n = steps.length, add = list => list.reduce((a,b) => a+b, 0);
+  if (!n || total < n) return null;
+  let want = steps.map(s => s.min);
+  if (add(want) > total) want = want.map(m => Math.min(m, 10));      // 모자라면 먼저 한 단계 10분으로
+  const sum = add(want);
+  const main = Math.max(0, steps.findIndex(s => s.k === "진료") >= 0 ? steps.findIndex(s => s.k === "진료") : steps.findIndex(s => s.min === Math.max(...steps.map(x => x.min))));
+  const unit = total >= n*5 ? 5 : 1;
+  const out = want.map(m => sum <= total ? m : Math.max(unit, Math.floor(m*total/sum/unit)*unit));
+  out[main] += total - add(out);
+  while (out[main] < 1) { const i = out.indexOf(Math.max(...out)); out[i]--; out[main]++; }
+  return out;
+}
+function splitPlan(item){
+  const r = item.rec, sp = item.split, base = splitBase(r.place), typed = deskOf(r.place), steps = SPLIT_STEPS.filter(s => sp.on.includes(s.k));
+  const total = timeInfo(r)?.total || 0, noName = !base && steps.some(s => s.k !== "약국"), auto = splitMinutes(steps, total);
+  if (!auto || noName) return {total, noName, rows:[]};
+  const past = S.items.map(it => it.rec).filter(o => o.id !== r.id && o.owner === r.owner && o.status !== "deleted" && kindOf(o) === "trans" && deskOf(o.place) && splitBase(o.place) === base).sort((x,y) => y.updated.localeCompare(x.updated));
+  const dept = DEPTS.find(d => base.includes(d)) || "", main = steps.find(s => s.k === "진료") || steps[0];
+  const fits = (s, place) => !!s.at && s.at.test(deskOf(place));
+  const own = typed && (fits(main, r.place) ? main : steps.find(s => fits(s, r.place)));     // 직접 적은 창구는 그 단계에 그대로 둡니다
+  const begin = toMin(r.start); let t = begin;
+  const rows = steps.map((s,i) => {
+    const min = sp.mins[s.k] || auto[i], start = t; t += min;
+    const used = past.find(o => fits(s, o.place) && (!s.past || s.past.test(o.content)));
+    const place = s.k in sp.place ? sp.place[s.k].trim() : s.k === "약국" ? sp.pharm.trim() || (/약국$/.test(r.place.trim()) ? r.place.trim() : "") : s === own ? r.place.trim() : used ? used.place.trim() : base+" "+s.desk;
+    return {k:s.k, start, end:t, min, place, content: s.k === "진료" && dept ? dept+" 진료" : s.content, say: s.k === "진료" && dept === "치과" ? DENTAL_SAY : s.say};
+  });
+  return {total, rows, over:t-begin-total};
+}
+const pharmacies = () => [...new Set([...S.items].sort((a,b) => b.rec.updated.localeCompare(a.rec.updated)).filter(it => it.rec.owner === S.settings.name && it.rec.status !== "deleted" && /약국$/.test(it.rec.place.trim())).map(it => it.rec.place.trim()))].slice(0,4);
+/* 나누면 만들어질 기록의 내용. 지금 기록이 되는 단계는 이미 적은 내용·결과를 지우지 않습니다. */
+const splitMain = rows => rows.find(x => x.k === "진료") || rows[0];
+function splitFields(item, x, main){
+  const r = item.rec, say = x.say.map(y => y[1]).filter(t => (item.split.say[x.k] || []).includes(t)).join(" "), had = main ? r.result.trim() : "";
+  return {date:addDays(r.date, Math.floor(x.start/1440)), start:hhmm(x.start % 1440), end:hhmm(x.end % 1440), place:x.place, area:"의료통역",
+    content: main && r.content.trim() ? r.content : x.content, result: !had ? say : say && !had.includes(say) ? had+" "+say : r.result};
+}
+const SPLIT_OWN = ["place","content","result","area"];
+function splitMissing(item, rows){
+  const main = splitMain(rows);
+  return rows.map(x => missing({...item.rec, pendingResult: x === main && item.rec.pendingResult, ...splitFields(item, x, x === main)}));
+}
+const splitLack = (x, miss) => miss.filter(([k]) => SPLIT_OWN.includes(k)).map(([k,t]) => k === "place" && x.k === "약국" ? "약국 이름" : t);
+/* 비어 있는 것을 알리는 글과 아래 저장 단추. 이름을 적는 동안에는 칸을 다시 그리지 않고 이 글만 바꿉니다. */
+function splitNotes(item, rows){
+  const n = rows.length, miss = n ? splitMissing(item, rows) : [], drafts = rows.filter((x,i) => miss[i].length);
+  rows.forEach((x,i) => { const el = $('[data-splitmiss="'+x.k+'"]'), m = splitLack(x, miss[i]); if (el) { el.textContent = m.length ? "비어 있음: "+m.join(", ") : "모두 적음"; el.classList.toggle("ok", !m.length); } });
+  $("#done-edit").textContent = n > 1 ? n+"건으로 나누고 저장" : "저장하고 목록으로"; if ($("#to-detail")) $("#to-detail").hidden = n > 1;
+  $("#split-sum").textContent = n < 2 || !drafts.length ? "" : (drafts.length === n ? n+"건 모두" : n+"건 중 "+drafts.length+"건은")+" ‘작성 중’으로 저장됩니다.";
+}
+/* 펼쳐 둔 단계 하나. 처음에는 빈 항목이 있는 첫 단계를 펼치고, 결과를 골랐다고 저절로 접지 않습니다. */
+let splitOpen = {id:"", k:""};
+function splitHTML(item){
+  const sp = item.split, {total, noName, rows, over} = splitPlan(item);
+  let h = '<p class="muted">거친 곳을 누르면 한 건씩 따로 만듭니다.</p><div class="chips" role="group" aria-label="병원에서 거친 곳">'+
+    SPLIT_STEPS.map(s => '<button type="button" data-split="'+s.k+'" aria-pressed="'+sp.on.includes(s.k)+'">'+s.k+'</button>').join("")+'</div>';
+  if (!total) return h+'<p class="note">위에서 시작·종료 시각을 먼저 적어 주세요.</p>';
+  if (noName) return h+'<p class="note">장소에 병원 이름을 먼저 적어 주세요.</p>';
+  if (sp.on.length && !rows.length) return h+'<p class="note">머문 시간이 너무 짧아 나눌 수 없습니다.</p>';
+  if (!rows.length) return h;
+  if (splitOpen.id !== item.rec.id || splitOpen.k && !rows.some(x => x.k === splitOpen.k)) {
+    const miss = splitMissing(item, rows); splitOpen = {id:item.rec.id, k:(rows.find((x,i) => splitLack(x, miss[i]).length) || {k:""}).k};
+  }
+  const far = over ? "나눈 시간이 종료 시각보다 "+Math.abs(over)+"분 "+(over > 0 ? "깁니다" : "짧습니다")+"." : "";
+  if (rows.length > 1) h += '<p class="split-text"><b>시각은 짐작입니다.</b> 실제와 다르면 고치세요.</p>'+(far ? '<p class="note">'+far+'</p>' : "")+
+    (item.rec.deafNames || item.rec.hearingNames ? "" : '<p class="split-text">참석자를 아래에 먼저 적으면 '+rows.length+'건에 모두 들어갑니다.</p>');
+  h += '<ol class="split-rows">'+rows.map((x,i) => { const open = splitOpen.k === x.k, next = rows[i+1];
+    return '<li data-splitrow="'+x.k+'"><button type="button" class="split-head" data-splitopen="'+x.k+'" aria-expanded="'+open+'"><b>'+x.k+'</b><span>'+hhmm(x.start % 1440)+'~'+hhmm(x.end % 1440)+(x.start >= 1440 ? " (다음 날)" : x.end > 1440 ? " (다음 날 종료)" : "")+'</span>'+
+      '<span class="split-place">'+esc(x.place)+'</span><span class="split-miss" data-splitmiss="'+x.k+'"></span></button><div class="split-edit"'+(open ? "" : " hidden")+'>'+
+      '<div class="split-tools"><span class="mins"><button type="button" data-splitmin="'+x.k+'" data-by="-5" aria-label="'+x.k+' 5분 줄이기"'+(x.min <= 5 ? " disabled" : "")+'>−5분</button>'+x.min+'분<button type="button" data-splitmin="'+x.k+'" data-by="5" aria-label="'+x.k+' 5분 늘리기">+5분</button></span>'+
+      (x.k === "약국" || x.k in sp.place ? "" : '<button type="button" data-splitedit="'+x.k+'" aria-label="'+x.k+' 장소 고치기">장소 고치기</button>')+'</div>'+
+      (far && sp.mins[x.k] ? '<p class="split-over">'+far+'</p>' : "")+
+      (x.k === "약국" ? '<label class="f">약국 이름<input data-splitpharm maxlength="40" placeholder="예) 마바약국" value="'+esc(sp.pharm)+'"></label>'+(pharmacies().length ? '<div class="chips small" role="group" aria-label="전에 간 약국">'+pharmacies().map(p => '<button type="button" data-splitpick="'+esc(p)+'">'+esc(p)+'</button>').join("")+'</div>' : "") :
+        x.k in sp.place ? '<label class="f">'+x.k+' 장소<input data-splitplace="'+x.k+'" maxlength="100" value="'+esc(sp.place[x.k])+'"></label>' : "")+
+      '<div class="chips small" role="group" aria-label="'+x.k+' 결과에 넣을 말"><span class="split-say" aria-hidden="true">결과</span>'+x.say.map(([label,text]) => '<button type="button" data-splitsay="'+esc(text)+'" data-step="'+x.k+'" aria-pressed="'+(sp.say[x.k] || []).includes(text)+'">'+label+'</button>').join("")+'</div>'+
+      '<p class="split-text muted">'+esc(x.say.map(y => y[1]).filter(t => (sp.say[x.k] || []).includes(t)).join(" "))+'</p>'+
+      (next ? '<button type="button" class="split-next" data-splitnext="'+next.k+'">다음: '+next.k+'</button>' : "")+'</div></li>'; }).join("")+'</ol>';
+  return h+(rows.length > 1 ? "" : '<p class="muted">한 곳만 누르면 나누지 않고, 저장할 때 이 기록의 내용과 결과에 넣습니다.</p>');
+}
+/* 같은 기록의 같은 판을 두 기기에서 따로 나눠도 두 벌이 되지 않게, 번호를 원래 기록에서 정합니다. */
+function splitId(item, step){
+  const text = [item.rec.id, item.base ? item.base.rev : "", step].join("|");
+  const hash = seed => { let h = seed; for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h.toString(36).padStart(7,"0"); };
+  return "r-s"+hash(2166136261)+"-"+hash(5381)+hash(40503);
+}
+/* 지금 기록은 ‘진료’(없으면 첫 단계)가 되고, 나머지는 새 기록으로 만듭니다. 이미 적은 내용·결과는 지우지 않습니다.
+   한 단계만 골랐으면 나누지 않고 지금 기록에 넣습니다. */
+function splitVisit(item){
+  const {rows} = splitPlan(item); if (!rows.length) return 0;
+  const r = item.rec, main = splitMain(rows);
+  for (const x of rows) if (x !== main) {
+    const id = splitId(item, x.k); if (findItem(id)) continue;
+    const rec = {...blankRecord("trans"), id, owner:r.owner, interpreter:r.interpreter, client:r.client, division:r.division, request:r.request, targets:[...r.targets], method:r.method,
+      program:r.program, deafNames:r.deafNames, hearingNames:r.hearingNames, ...splitFields(item, x, false)};
+    rec.status = missing(rec).length ? "draft" : "ready";
+    S.items.push({rec, base:null, dirty:true, theirs:null, conflicts:[]});
+  }
+  commit(item, splitFields(item, main, true));
+  item.split = null;
+  return rows.length;
+}
+/* 단계를 골라 둔 채 저장하거나 화면을 떠날 때 묻습니다. 나눈 건수, 나눌 것이 없으면 0, 취소하면 -1을 돌려줍니다.
+   취소해도 고른 것은 지우지 않습니다. */
+function finishSplit(item, leaving){
+  if (!item || !item.split || item.theirs || !canSplit(item.rec) || !weekday(item.rec.date)) return 0;
+  const rows = splitPlan(item).rows, n = rows.length;
+  if (n > 1) {
+    const miss = splitMissing(item, rows);
+    if (!confirm(n+"건으로 나누고 저장할까요?\n\n"+rows.map((x,i) => { const m = splitLack(x, miss[i]); return x.k+" "+hhmm(x.start % 1440)+"~"+hhmm(x.end % 1440)+(m.length ? " · "+m.join(", ")+" 비어 있음" : ""); }).join("\n")+"\n\n"+(miss.some(m => m.length) ? "빈 항목이 있는 기록은 ‘작성 중’으로 남습니다.\n" : "")+
+      (leaving ? "취소하면 나누지 않고 나갑니다. 고른 것은 이 기기에 남아 있습니다." : "취소하면 이 화면에 그대로 있습니다. 나누지 않으려면 고른 곳을 다시 눌러 끄세요."))) return -1;
+  }
+  return splitVisit(item) > 1 ? n : 0;
+}
+const splitToast = n => toast(storageOk ? n+"건으로 나눴습니다. 작성 중인 기록은 열어서 남은 항목을 채우세요." : "이 기기에 저장하지 못했습니다. 앱을 닫지 마세요.");
 const PEOPLE = {deafNames:"참석 농인", hearingNames:"참석 청인"};
 const splitNames = v => String(v || "").split(/[,，]/).map(x => x.trim()).filter(Boolean);
 function joinNames(current, raw){
@@ -1102,9 +1298,29 @@ function peopleHTML(r, key){
 }
 function bindEdit(item){
   const form = $("#ed");
+  /* 남은 항목과 저장 단추. 병원 방문을 나누는 중이면 공통 항목과 단계별 빈 항목을 함께 보여 줍니다. */
+  const drawState = () => {
+    const r = item.rec, split = $("#split"), parts = split && !split.hidden && weekday(r.date) ? splitPlan(item).rows : [], warn = warnings(r);
+    let miss = missing(r);
+    if (parts.length) { const each = splitMissing(item, parts); miss = [...each[0].filter(([k]) => !SPLIT_OWN.includes(k)), ...parts.map((x,i) => ["split:"+x.k, x.k+"("+splitLack(x, each[i]).join(", ")+")", splitLack(x, each[i]).length]).filter(m => m[2])]; }
+    if (split) splitNotes(item, parts);
+    $("#state").innerHTML = miss.length ? '<button type="button" class="missing" id="jump">남은 항목 '+miss.length+'개: '+esc(miss.map(m => m[1]).join(", "))+'</button>' :
+      parts.length > 1 ? '<div class="complete">'+parts.length+'건 모두 적었습니다. 아래 단추를 누르면 나누고 저장합니다.</div>' :
+      '<div class="complete">'+(isWeek(r) ? "7일 중 "+DAY_KEYS.filter(k => r[k].trim()).length+"일 작성" : "모든 필수 항목 입력")+' · '+(r.status === "done" ? (r.needsCorrection ? "입력 완료 건 수정됨 (협회 시스템 반영 필요)" : "입력 완료") : "입력 대기")+(warn.length ? '<br><span>'+esc(warn.join(" · "))+'</span>' : "")+'</div>';
+    $("#jump")?.addEventListener("click", () => {
+      if (miss[0][0].startsWith("split:")) { split.open = true; openStep(miss[0][0].slice(6)); return; }
+      const k = miss[0][0] === "start" && item.rec.start ? "end" : miss[0][0];
+      const el = form.querySelector('[name="'+k+'"]') || form.querySelector('[data-chip="'+k+'"]') || $("#lg-"+k);
+      el?.scrollIntoView({block:"center"}); if (el && el.focus) el.focus();
+    });
+  };
+  const openStep = k => {
+    splitOpen = {id:item.rec.id, k}; editSync();
+    const row = k && $('[data-splitrow="'+k+'"]'); if (row) { row.scrollIntoView({block:"nearest"}); row.querySelector(".split-head").focus({preventScroll:true}); }
+  };
   const sync = () => {
     const r = item.rec, key = focusKey();
-    editSig = stateSig(r);
+    editSig = stateSig(r); editSplit = splitSig(item);
     form.querySelectorAll("[data-chip]").forEach(b => {
       const k = b.dataset.chip, v = b.dataset.value;
       b.setAttribute("aria-pressed", String(k === "targets" ? r.targets.includes(v) : r[k] === v));
@@ -1120,18 +1336,18 @@ function bindEdit(item){
     const area = $("#area-chips");
     if (area) { const sug = r.area ? "" : suggestArea(r); area.innerHTML = chipsHTML("area", false, sug, r); area.querySelectorAll("[data-chip]").forEach(b => b.setAttribute("aria-pressed", String(r.area === b.dataset.value))); }
     for (const key of [...Object.keys(PEOPLE), "students"]) { const box = $("#people-"+key); if (!box) continue; const typed = box.querySelector("input")?.value || ""; const had = box.contains(document.activeElement) && document.activeElement.matches("[data-person-input]"); box.innerHTML = peopleHTML(r, key); const inp = box.querySelector("input"); inp.value = typed; if (had) inp.focus(); }
+    const split = $("#split");
+    if (split) {
+      item.split = item.split || {on:[], mins:{}, say:{}, place:{}, pharm:""}; split.hidden = !canSplit(r) || !!item.theirs;
+      const el = document.activeElement, sel = !el ? "" : el.matches("[data-splitpharm]") ? "[data-splitpharm]" : el.matches("[data-splitplace]") ? '[data-splitplace="'+el.dataset.splitplace+'"]' : "", at = sel ? el.selectionStart : 0;
+      $("#split-body").innerHTML = split.hidden ? "" : splitHTML(item);
+      const inp = sel && $(sel); if (inp) { inp.focus({preventScroll:true}); inp.setSelectionRange(at, at); }
+    }
     const rc = $("#result-count"); if (rc) rc.textContent = r.result.length + " / " + LIMIT.result + "자"; if (rc) rc.className = "counter" + (r.result.length > LIMIT.result ? " over" : "");
     const ovEl = $("#overlap");
     if (ovEl) { const ov = overlapsOf(r); ovEl.hidden = !ov.length;
       ovEl.innerHTML = ov.length ? '<b>시간이 겹칩니다.</b> '+ov.map(o => '<button type="button" class="linkish" data-gooverlap="'+esc(o.id)+'">'+esc(overlapLabel(o))+'</button>').join(", ")+'<br><span class="muted">시각이 맞는지 확인하세요. 맞으면 그대로 저장해도 됩니다.</span>' : ""; }
-    const miss = missing(r), warn = warnings(r);
-    $("#state").innerHTML = miss.length ? '<button type="button" class="missing" id="jump">남은 항목 '+miss.length+'개: '+esc(miss.map(m => m[1]).join(", "))+'</button>' :
-      '<div class="complete">'+(isWeek(r) ? "7일 중 "+DAY_KEYS.filter(k => r[k].trim()).length+"일 작성" : "모든 필수 항목 입력")+' · '+(r.status === "done" ? (r.needsCorrection ? "입력 완료 건 수정됨 (협회 시스템 반영 필요)" : "입력 완료") : "입력 대기")+(warn.length ? '<br><span>'+esc(warn.join(" · "))+'</span>' : "")+'</div>';
-    $("#jump")?.addEventListener("click", () => {
-      const k = miss[0][0] === "start" && item.rec.start ? "end" : miss[0][0];
-      const el = form.querySelector('[name="'+k+'"]') || form.querySelector('[data-chip="'+k+'"]') || $("#lg-"+k);
-      el?.scrollIntoView({block:"center"}); if (el && el.focus) el.focus();
-    });
+    drawState();
     restoreFocus(key);
   };
   editSync = sync; editShape = shapeOf(item.rec);
@@ -1167,7 +1383,11 @@ function bindEdit(item){
     commit(item, {date: mon}); render(false);
   });
   form.addEventListener("input", e => {
-    const t = e.target; if (!t.name || t.name === "weekpick") return;
+    const t = e.target; if (t.matches("[data-splitpharm],[data-splitplace]")) {
+      if (t.dataset.splitplace) item.split.place[t.dataset.splitplace] = t.value; else item.split.pharm = t.value;
+      editSplit = splitSig(item); persist(); drawState(); return;
+    }
+    if (!t.name || t.name === "weekpick") return;
     set({[t.name]: t.type === "checkbox" ? t.checked : t.value});
   });
   editClick = function(e){
@@ -1178,6 +1398,26 @@ function bindEdit(item){
       else set({[k]: r[k] === v ? "" : v});
       if (k === "division" && item.rec.division === "내방" && !item.rec.place) { set({place:"센터"}); form.place.value = "센터"; }
       return;
+    }
+    if (b.dataset.split || b.dataset.splitmin || b.dataset.splitsay || b.dataset.splitpick || b.dataset.splitedit) {
+      const sp = item.split, flip = (list, v) => list.includes(v) ? list.filter(x => x !== v) : [...list, v];
+      if (b.dataset.split) { const k = b.dataset.split; sp.on = flip(sp.on, k); if (!sp.on.includes(k)) { delete sp.mins[k]; delete sp.place[k]; } }
+      else if (b.dataset.splitmin) {                                  // 직접 고친 단계의 분만 기억합니다
+        const k = b.dataset.splitmin, now = splitPlan(item).rows.find(x => x.k === k).min, next = now + +b.dataset.by; delete sp.mins[k];
+        const auto = splitPlan(item).rows.find(x => x.k === k).min; if (Math.max(1,next) !== auto) sp.mins[k] = next >= 1 ? next : now;
+      }
+      else if (b.dataset.splitedit) { const k = b.dataset.splitedit; sp.place[k] = splitPlan(item).rows.find(x => x.k === k).place; persist(); sync(); $('[data-splitplace="'+k+'"]').focus(); return; }
+      else if (b.dataset.splitsay) sp.say[b.dataset.step] = flip(sp.say[b.dataset.step] || [], b.dataset.splitsay);
+      else sp.pharm = b.dataset.splitpick;
+      persist(); sync(); return;
+    }
+    if (b.dataset.splitopen) { const k = b.dataset.splitopen; openStep(splitOpen.k === k ? "" : k); return; }
+    if (b.dataset.splitnext) { openStep(b.dataset.splitnext); return; }
+    if (["done-edit","to-detail"].includes(b.id)) {
+      flushPeople();
+      const n = finishSplit(item, false);
+      if (n > 0) { syncNow(); go("list"); splitToast(n); return; }
+      if (n < 0) { sync(); return; }
     }
     if (b.dataset.set) { form[b.dataset.set].value = b.dataset.value; set({[b.dataset.set]: b.dataset.value}); return; }
     if (b.dataset.personAdd) { const key = b.dataset.personAdd; const inp = $("#people-"+key+" input"); const v = inp.value; inp.value = ""; if (v.trim()) addPeople(key, v); else inp.focus(); return; }
@@ -1393,7 +1633,7 @@ function adminHTML(){
     (adminUsers === null ? '<p class="muted">불러오는 중…</p>' :
       '<ul class="list user-list">'+adminUsers.map(u => '<li><div class="user-head"><b>'+esc(u.name)+(u.role === "admin" ? ' <span class="chip">관리자</span>' : "")+(u.active ? "" : ' <span class="chip warn">사용 중지</span>')+'</b>'+
         '<span class="muted">연결 코드 <b>'+esc(u.code)+'</b></span></div>'+
-        (u.active ? '<div class="actions tight"><button type="button" class="primary" data-share="'+esc(u.name)+'">링크 보내기</button><button type="button" data-qr="'+esc(u.name)+'">QR코드</button>'+
+        (u.active ? '<div class="actions tight"><button type="button" class="pale" data-share="'+esc(u.name)+'">링크 보내기</button><button type="button" data-qr="'+esc(u.name)+'">QR코드</button>'+
           '<button type="button" class="ghost" data-reset="'+esc(u.name)+'">코드 다시 만들기</button>'+(u.name !== S.settings.name ? '<button type="button" class="ghost danger" data-active="'+esc(u.name)+'" data-on="0">사용 중지</button><button type="button" class="ghost danger" data-delete="'+esc(u.name)+'">삭제</button>' : "")+'</div>' :
           '<div class="actions tight"><button type="button" data-active="'+esc(u.name)+'" data-on="1">다시 사용</button><button type="button" class="ghost danger" data-delete="'+esc(u.name)+'">삭제</button></div>')+
         (qrFor === u.name ? '<canvas class="qr" id="uqr" width="200" height="200" aria-label="'+esc(u.name)+' 연결 QR"></canvas>' : "")+
@@ -1444,6 +1684,7 @@ const HELP = [
     '<li>어느 화면에서든 왼쪽 위 <b>업무일지 아이콘</b>을 누르면 처음 화면(기록 목록)으로 돌아갑니다.</li>'+
     '<li>맨 위 노란 띠에 <b>남은 항목</b>이 보입니다. 누르면 그 칸으로 이동합니다. <b>(선택)</b>이라고 적힌 칸은 비워도 됩니다.</li>'+
     '<li>같은 의뢰인·장소가 반복되면 <b>지난 기록에서 불러오기</b>를 쓰세요. 날짜·시간·내용·결과만 새로 적으면 됩니다.</li>'+
+    '<li>병원에 다녀왔으면 장소와 시작·종료 시각을 적고 <b>병원 방문 나누기</b>를 엽니다. 접수·검사·진료·수납·약국 중 거친 곳을 누르고 아래의 <b>나누고 저장</b>을 누르면 한 건씩 따로 만들어집니다. 나눈 시각은 짐작이니 실제와 맞는지 확인하세요.</li>'+
     '<li>결과가 아직 정해지지 않았으면 <b>결과 미확정</b>에 체크합니다.</li>'+
     '<li><b>참석자</b>(선택): 통역은 협회 실적의 농인·청인 수가 참석인원으로 계산되니 함께한 분을 적어 두세요. 이름을 적고 <b>추가</b>를 누릅니다. 의뢰인이 함께했으면 <b>＋ 이름 (의뢰인)</b>을 누르면 됩니다. 빼려면 이름의 <b>×</b>를 누릅니다. 전에 적은 이름은 <b>＋ 이름</b>으로 바로 추가됩니다.</li>'+
     '<li>새벽·오전·오후·저녁 분은 협회 시스템이 자동 계산하므로 입력하지 않습니다.</li></ol>'],

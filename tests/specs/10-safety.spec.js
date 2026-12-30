@@ -39,6 +39,73 @@ test("두 탭에서 오프라인으로 적어도 서로 지우지 않음", async
   expect((await stored(b)).items).toHaveLength(1);
 });
 
+// 서버에는 저장됐는데 답이 오다가 끊긴 상황. 되돌리는 함수를 돌려줍니다.
+async function loseReply(p) {
+  let lost = 0;
+  await p.route("**/exec", async route => { await route.fetch(); lost++; await route.abort(); });
+  return { lost: () => lost, stop: () => p.unroute("**/exec") };
+}
+
+for (const [name, button] of [["통역", "#new"], ["상담", "#new-counsel"], ["수어교육", "#new-edu"]])
+  test("저장됐는데 답만 끊겨도 비교하라고 하지 않음: " + name, async ({ device, mock }) => {
+    const p = await device("phone");
+    await join(p, CODES.lee);
+    await synced(p);
+    const net = await loseReply(p);
+    await p.locator(button).click();
+    await p.locator('input[name="place"]').fill("가장소");
+    await p.locator("#done-edit").click();
+    await expect.poll(async () => (await mock.records()).length).toBe(1);
+    await expect.poll(net.lost).toBeGreaterThan(0);
+    await net.stop();
+    await syncNow(p);
+    await synced(p);
+    expect((await mock.records()).map(r => r.place)).toEqual(["가장소"]);
+  });
+
+test("답이 끊긴 뒤 이어서 더 적어도 비교하라고 하지 않고 나중 내용이 남음", async ({ device, mock }) => {
+  const p = await device("phone");
+  await join(p, CODES.lee);
+  await synced(p);
+  const net = await loseReply(p);
+  await p.locator("#new").click();
+  await p.locator('input[name="place"]').fill("처음장소");
+  await expect.poll(async () => (await mock.records()).map(r => r.place)).toEqual(["처음장소"]);
+  await expect.poll(net.lost).toBeGreaterThan(0);
+  await p.locator('input[name="place"]').fill("고친장소");
+  await p.locator('input[name="client"]').fill("가의뢰");
+  await net.stop();
+  await syncNow(p);
+  await synced(p);
+  expect((await mock.records()).map(r => r.client + r.place)).toEqual(["가의뢰고친장소"]);
+});
+
+test("답이 끊긴 사이 다른 기기가 고친 칸은 그대로 비교하게 함", async ({ device, mock }) => {
+  const p = await device("phone");
+  await join(p, CODES.lee);
+  await synced(p);
+  const net = await loseReply(p);
+  await p.locator("#new").click();
+  await p.locator('input[name="place"]').fill("처음장소");
+  await p.locator("#done-edit").click();
+  await expect.poll(async () => (await mock.records()).length).toBe(1);
+  await expect.poll(net.lost).toBeGreaterThan(0);
+  const pc = await device("pc");
+  await join(pc, CODES.lee);
+  await pc.locator("[data-open]").click();
+  await pc.locator("#edit").click();
+  await pc.locator('input[name="place"]').fill("피시장소");
+  await pc.locator("#done-edit").click();
+  await synced(pc);
+  await p.locator("[data-open]").click();
+  await p.locator('input[name="place"]').fill("폰장소");
+  await p.locator("#done-edit").click();
+  await net.stop();
+  await syncNow(p);
+  await expect(p.locator("#sync")).toHaveText("비교 필요 1건", { timeout: 15000 });
+  expect((await mock.records()).map(r => r.place)).toEqual(["피시장소"]);
+});
+
 test("한 탭에서 연결을 해제하면 다른 탭도 기록을 비움", async ({ device, mock }) => {
   await mock.seed([transRec({ id: "r-out-1", client: "비밀씨" })]);
   const a = await device("phone");
