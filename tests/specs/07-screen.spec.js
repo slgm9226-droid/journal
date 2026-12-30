@@ -6,24 +6,86 @@ test("도움말: 열고 돌아가기 (연결 전·후)", async ({ device }) => {
   await phone.goto("/");
   await phone.locator("#join-help").click();
   await expect(phone.locator("h2")).toHaveText("사용방법");
-  await expect(phone.locator("details.help[open] summary")).toHaveText("처음 시작하기");
+  await expect(phone.locator("details.help[open] summary")).toHaveText("휴대폰에 처음 설치하기");
   await phone.locator("#help-back").click();
   await expect(phone.locator("h2")).toHaveText("수어센터 업무일지 연결");
 
   await join(phone, CODES.lee);
   await phone.locator("#help-btn").click();
-  await expect(phone.locator("details.help[open] summary")).toHaveText("현장에서 기록하기");
+  await expect(phone.locator("details.help[open] summary")).toHaveText("통역·상담 기록하기");
   await expect(phone.locator("details.help summary", { hasText: "관리자" })).toHaveCount(0);
-  await phone.locator("details.help summary", { hasText: "주간업무일지" }).click();
-  await expect(phone.locator('details.help:has(> summary:text-is("주간업무일지"))')).toHaveAttribute("open", "");
+  await phone.locator("details.help summary", { hasText: "주간업무일지 쓰기" }).click();
+  await expect(phone.locator('details.help:has(> summary:text-is("주간업무일지 쓰기"))')).toHaveAttribute("open", "");
   await phone.locator("#help-back").click();
   await expect(phone.locator("#list-h")).toBeVisible();
 
   const pc = await device("pc");
   await join(pc, CODES.admin);
   await pc.locator("#help-btn").click();
-  await expect(pc.locator("details.help[open] summary")).toContainText("사무실 PC");
+  await expect(pc.locator("details.help[open] summary")).toHaveText("협회 시스템에 등록하기");
   await expect(pc.locator("details.help summary", { hasText: "관리자" })).toHaveCount(1);
+});
+
+test("도움말: 보던 화면에 맞는 설명이 먼저 펼쳐지고 화면 안에 보임", async ({ device }) => {
+  const phone = await device("phone");
+  await join(phone, CODES.lee);
+  const open = phone.locator("details.help[open] > summary");
+  for (const [id, title] of [["#new", "통역·상담 기록하기"], ["#new-counsel", "통역·상담 기록하기"], ["#new-edu", "수어교육·기타프로그램 기록하기"], ["#new-program", "수어교육·기타프로그램 기록하기"], ["#new-week", "주간업무일지 쓰기"], ["#settings-btn", "휴대폰에 처음 설치하기"]]) {
+    await phone.locator(id).click();
+    await phone.locator("#help-btn").click();
+    await expect(open).toHaveText([title]);
+    await expect(open).toBeInViewport();
+    await phone.locator("#home-btn").click();
+  }
+  const pc = await device("pc");
+  await join(pc, CODES.admin);
+  for (const [id, title] of [["#settings-btn", "PC를 처음 쓸 때 (한 번만)"], ["#admin-btn", "관리자: 통역사 추가와 연결 관리"]]) {
+    await pc.locator(id).click();
+    await pc.locator("#help-btn").click();
+    await expect(pc.locator("details.help[open] > summary")).toHaveText([title]);
+    await pc.locator("#home-btn").click();
+  }
+});
+
+/* 앱과 도움말이 어긋나지 않게 양쪽으로 대조합니다. 단추를 새로 만들거나 이름을 바꾸면 여기서 걸립니다. */
+const readHelp = () => {
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../../index.html"), "utf8");
+  const from = src.indexOf("const HELP = ["), to = src.indexOf("function helpTopic", from);
+  expect(from).toBeGreaterThan(0); expect(to).toBeGreaterThan(from);
+  return { help: src.slice(from, to), app: src.slice(0, from) + src.slice(to) };
+};
+const plain = t => t.replace(/<[^>]*>/g, "").trim();
+
+test("도움말의 굵은 말(단추 이름)이 모두 앱에 있음", async () => {
+  // 단추 이름이 아니라 설명이라서 앱에 없어도 되는 말
+  const NOT_BUTTONS = ["즐겨찾기를 눌렀는데 ‘채울 칸이 없습니다’가 나오면", "Ctrl+V를 눌러도 채워지지 않으면", "기록 복사하고 등록 화면 열기가 눌리지 않으면", "그 단추가 보이지 않으면",
+    "등록했는데 입력 완료로 바뀌지 않으면", "등록되지 않았는데 입력 완료로 나오면", "고치기", "지우기", "여러 건 지우기", "갤럭시", "휴대폰을 잃어버렸거나 링크를 잘못 보냈을 때", "잠시 쉴 때", "그만둘 때", "다른 통역사의 기록 보기", "통역일지 기록"];
+  const { help, app } = readHelp();
+  const words = [...new Set([...help.matchAll(/<b>(.*?)<\/b>/g)].map(m => plain(m[1])))];
+  expect(words.length).toBeGreaterThan(40);
+  expect(words.filter(w => !app.includes(w) && !NOT_BUTTONS.includes(w)), "앱에 없는 단추 이름이 도움말에 있습니다. index.html의 HELP를 고치세요.").toEqual([]);
+});
+
+test("앱의 단추와 상태 표시가 모두 도움말에 있음", async () => {
+  // 보면 바로 알 수 있어 도움말에 따로 적지 않는 단추. 새 기능의 단추는 여기에 넣지 말고 도움말에 설명을 적습니다.
+  const OBVIOUS = ["앱 설치 (한 번 누르기)", "지금은 이 화면에서 쓰기", "전체 선택 해제", "전체 선택 (", "선택한", "건 삭제", "취소", "(월) ~", "(일)", "내 기록", "전체", "진행 중", "· 입력 대기", ") 주 주간업무일지", "제목 없는 기록",
+    "사용방법 보기", "· 추천", "PC 입력 화면", "이 내용 가져오기", "이 평가 가져오기", "그 일지 열기", "접기", "자주 쓴 문구", "개 더", "장면으로 넣기", "닫기", "이 장면 삭제", "(의뢰인)", "개:", "개 장면으로 나눠 보기", "선택한 내용으로 저장", "돌아가기", "홈 화면에 추가하는 방법"];
+  const { help, app } = readHelp();
+  const labels = new Set();
+  for (const m of app.matchAll(/<button\b((?:[^>']|'[^']*?')*?)>([\s\S]*?)<\/button>/g)) {
+    for (const part of m[2].split(/'\s*\+[\s\S]*?\+\s*'/)) { const t = plain(part); if (/[가-힣]/.test(t) && !/[+?;{}\n]/.test(t)) labels.add(t); }
+    for (const q of m[2].matchAll(/"([^"<>]*[가-힣][^"<>]*)"/g)) labels.add(q[1].trim());
+  }
+  expect(labels.size).toBeGreaterThan(60);
+  const text = plain(help);
+  expect([...labels].filter(t => !text.includes(t) && !OBVIOUS.includes(t)), "도움말에 없는 단추가 있습니다. index.html의 HELP에 설명을 넣으세요.").toEqual([]);
+
+  const status = [...app.match(/const STATUS\s*=\s*\{([^}]*)\}/)[1].matchAll(/"([^"]+)"/g)].map(m => m[1]);
+  expect(status.length).toBeGreaterThan(2);
+  for (const n of [...status, "수정 반영 필요", "비교 필요", "시간 겹침", "모두 저장됨", "장면은 이 기기에만"]) {
+    expect(app, "앱: " + n).toContain(n);
+    expect(help, "‘이 표시는 무슨 뜻인가요?’: " + n).toContain("<dt>" + n + "</dt>");
+  }
 });
 
 test("홈 단추: 어느 화면에서든 기록 목록으로, 빈 새 기록은 버림", async ({ device, mock }) => {
