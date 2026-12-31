@@ -145,6 +145,10 @@ legend{font-weight:700;font-size:14px;padding:0;margin-bottom:6px}
 .chips.small button{min-height:36px;font-size:14px;padding:4px 10px;font-weight:500}
 .chips.small button:not([aria-pressed=true]){background:var(--soft);border-color:var(--soft)}
 .chips.small button:not([aria-pressed=true]):hover{border-color:var(--line2)}
+/* 아직 채우지 않은 필수 칸 */
+.need-tag{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:4px;background:var(--amber);color:var(--amber-ink);box-shadow:inset 0 0 0 1px var(--amber-line);font-size:12px;line-height:1.1;font-weight:700}
+.need input:not(:focus),.need textarea:not(:focus),.split-edit .need-in:not(:focus){background:var(--amber);border-color:#b98516}
+fieldset.need .chips{background:var(--amber);box-shadow:0 0 0 6px var(--amber);border-radius:2px}
 .chips .more{background:transparent!important;border:1px dashed var(--line2)!important}
 .chips .person{min-height:38px;font-size:14px}
 .calc{font-size:14px;color:var(--muted);margin:6px 0 0}
@@ -1509,10 +1513,28 @@ function peopleHTML(r, key){
 function bindEdit(item){
   const form = $("#ed");
   /* 남은 항목과 저장 단추. 장면을 나누는 중이면 공통 항목과 장면별 빈 항목을 함께 보여 줍니다. */
+  /* 비어 있는 필수 칸에 색과 ‘필수’를 붙이고, 채우면 뗍니다. 주간업무는 하루만 적어도 되므로 칸마다 붙이지 않습니다. */
+  const markNeeds = keys => {
+    const r = item.rec, on = new Set(isWeek(r) ? [] : keys);
+    if (on.delete("start")) { const both = r.start && r.end; if (both || !r.start) on.add("start"); if (both || !r.end) on.add("end"); }
+    for (const k of ["date","interpreter","start","end","place","client","program","etcType","division","request","area","targets","method","content","result"]) {
+      const el = form.elements[k] || $("#lg-"+k); if (!el) continue;
+      const time = k === "start" || k === "end", host = time ? el.closest(".time").parentNode : el.closest("label.f,fieldset"), tag = host.querySelector(".need-tag"), need = on.has(k);
+      host.classList.toggle("need", need);
+      if (!need) tag?.remove();
+      else if (!tag) { const t = document.createElement("span"); t.className = "need-tag"; t.textContent = "필수"; if (time) host.querySelector("label").append(t); else if (el.tagName === "LEGEND") el.append(t); else el.before(t); }
+    }
+  };
+  const markScenes = (parts, each) => parts.forEach((x,i) => {
+    const lack = each[i].map(([k]) => k), s = x.s;
+    for (const [d,k] of [["splitplace","place"],["splittext","content"],["splitres","result"],["splitstart","start"],["splitend","start"],["splitarea","area"]])
+      form.querySelector("[data-"+d+'="'+x.n+'"]')?.classList.toggle("need-in", lack.includes(k) && !(d === "splitstart" && s.start && !s.end) && !(d === "splitend" && s.end && !s.start));
+  });
   const drawState = () => {
     const r = item.rec, split = $("#split"), parts = split && !split.hidden && weekday(r.date) ? splitPlan(item).rows : [], warn = warnings(r);
     let miss = missing(r);
-    if (parts.length) { const each = splitMissing(item, parts); miss = [...each[0].filter(([k]) => !SPLIT_OWN.includes(k)), ...parts.map((x,i) => ["split:"+x.n, (i+1)+". "+x.title+"("+splitLack(x, each[i]).join(", ")+")", splitLack(x, each[i]).length]).filter(m => m[2])]; const lack = miss.filter(m => m[0].startsWith("split:")); if (lack.length > 1) miss = [...miss.filter(m => !m[0].startsWith("split:")), [lack[0][0], "장면 "+parts.length+"개 중 "+lack.length+"개"]]; }
+    if (parts.length) { const each = splitMissing(item, parts); markScenes(parts, each); miss = [...each[0].filter(([k]) => !SPLIT_OWN.includes(k)), ...parts.map((x,i) => ["split:"+x.n, (i+1)+". "+x.title+"("+splitLack(x, each[i]).join(", ")+")", splitLack(x, each[i]).length]).filter(m => m[2])]; const lack = miss.filter(m => m[0].startsWith("split:")); if (lack.length > 1) miss = [...miss.filter(m => !m[0].startsWith("split:")), [lack[0][0], "장면 "+parts.length+"개 중 "+lack.length+"개"]]; }
+    markNeeds(miss.map(m => m[0]));
     if (split) splitNotes(item, parts);
     $("#state").innerHTML = miss.length ? '<button type="button" class="missing" id="jump">남은 항목 '+miss.length+'개: '+esc(miss.map(m => m[1]).join(", "))+'</button>' :
       parts.length > 1 ? '<div class="complete">'+parts.length+'건 모두 적었습니다. 아래 단추를 누르면 나누고 저장합니다.</div>' :
@@ -1941,6 +1963,7 @@ const HELP = [
     '<li>장소, 의뢰인, 내용을 적고 나머지는 단추로 고릅니다.</li>'+
     '<li><b>저장하고 목록으로</b>를 누릅니다.</li></ol>'+
     '<ul><li>다 못 적어도 됩니다. 적는 대로 저장되고, 맨 위 노란 띠에 남은 항목이 보입니다. 누르면 그 칸으로 갑니다.</li>'+
+    '<li>노란색 칸과 <b>필수</b> 표시는 꼭 채울 곳입니다. 채우면 표시가 사라지고, 모두 채우면 <b>입력 대기</b>가 됩니다.</li>'+
     '<li>결과를 아직 모르면 <b>결과 미확정</b>에 체크합니다.</li>'+
     '<li>전에 간 곳이면 <b>지난 기록에서 불러오기</b>를 누릅니다. 날짜·시간·내용·결과만 새로 적으면 됩니다.</li>'+
     '<li>함께한 분은 참석자 칸에 이름을 적고 <b>추가</b>를 누릅니다. 통역은 이 인원이 협회 실적의 농인·청인 수가 됩니다.</li>'+
@@ -1961,7 +1984,7 @@ const HELP = [
     '<p class="note">나누고 저장할 때까지 장면은 지금 쓰는 기기에만 있습니다. 다른 기기에서는 보이지 않습니다.</p>'],
   ["class", "수어교육·기타프로그램 기록하기", '<ol class="steps"><li>처음 화면에서 <b>수어교육</b>이나 <b>기타프로그램</b>을 누릅니다.</li>'+
     '<li>전에 한 수업이면 <b>지난 기록에서 불러오기</b>에서 고릅니다. 강좌명·장소·시간·인원이 들어옵니다.</li>'+
-    '<li>날짜와 시간을 확인하고 내용을 적습니다. <b>지난 회차 보기</b>에서 전에 쓴 내용을 가져와 고쳐도 됩니다.</li>'+
+    '<li>날짜와 시간을 확인하고 내용을 적습니다. <b>지난 회차 보기</b>에서 전에 쓴 내용을 가져와 고쳐도 됩니다. 노란색 칸은 꼭 채울 곳입니다.</li>'+
     '<li><b>저장하고 목록으로</b>를 누릅니다.</li></ol>'],
   ["week", "주간업무일지 쓰기", '<ol class="steps"><li>처음 화면의 <b>이번 주 주간업무일지</b>를 누릅니다. 한 주에 하나만 씁니다.</li>'+
     '<li>요일마다 회의, 연차, 교육 참석 같은 <b>기타</b> 업무를 적습니다. 자주 쓰는 문구와 지난주 내용은 단추로 넣습니다.</li>'+
