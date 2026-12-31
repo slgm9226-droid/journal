@@ -210,7 +210,8 @@ test("삭제한 기기에서도 비교 필요 기록이 목록에 보이고 해�
   await expect(a.locator("#sync")).toHaveText("비교 필요 1건", { timeout: 15000 });
   await a.locator("[data-open]", { hasText: "비교 필요" }).click();
   await expect(a.locator(".diff")).toContainText("삭제됨");
-  await a.locator("#resolve").click();                 // 이 기기(삭제)를 고름
+  await expect(a.locator(".diff .note")).toContainText("고친장소");        // 삭제하면 없어질 내용을 알림
+  await a.locator('[name="status"][value="mine"]').check(); await a.locator("#resolve").click();     // 이 기기(삭제)를 고름
   await synced(a);
   await expect(a.locator("[data-open]")).toHaveCount(0);
   expect((await mock.records())[0].status).toBe("deleted");

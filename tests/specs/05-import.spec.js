@@ -53,7 +53,7 @@ test("수어교육 새 기록: 지난 기록에서 불러오기와 지난 회차
     edu({ id: "r-h-4", kind: "program", program: "다른종류", date: "2026-02-26", etcType: "문화여가프로그램", content: "x" })
   ]);
   const phone = await device("phone");
-  await join(phone, CODES.lee);
+  await join(phone, CODES.lee); await synced(phone);
   await phone.locator("#new-edu").click();
   const cards = phone.locator(".ref-card");
   await expect(cards).toHaveCount(2);                        // 강좌마다 하나, 기타프로그램은 빠짐
