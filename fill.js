@@ -139,6 +139,7 @@ var read=(function(){
 var filled=read();
 window.__kslEdits=function(){var now=read(),ed={};for(var k in now){if(now[k]===null||JSON.stringify(now[k])===JSON.stringify(filled[k]))continue;ed[k]={from:dk==="week"?((d.days&&d.days[k.slice(1)-1])||""):(d[k]||(k==="targets"?[]:"")),to:now[k]};}return ed;};
 var html="<p style='margin:8px 0;color:#11634d'><b>"+done.length+"개 항목을 채웠습니다.</b> 노란 칸을 확인하세요.</p>";
+html+="<div class='ksl-time' role='status'></div>";
 if(warn.length)html+="<div style='background:#fff3d9;color:#674207;padding:8px;border-radius:8px;margin:6px 0'>"+warn.map(h).join("<br>")+"</div>";
 html+="<p style='margin:8px 0 4px'><b>직접 할 일</b></p><ol style='margin:0;padding-left:20px'>";
 if(F.req_name&&!F.req_name.value){html+="<li>의뢰인 선택: <button type='button' class='ksl-client'>‘"+h(d.client)+"’ 검색 창 열기</button></li>";}
@@ -160,6 +161,13 @@ if(!F.__kslHooked){F.__kslHooked=true;
  F.addEventListener("submit",function(e){setTimeout(function(){if(!e.defaultPrevented)arm();},0);});}
 html+="<p style='margin:8px 0 0'><button type='button' class='ksl-again'>다른 기록 붙여넣기</button></p>";
 var tip=box.querySelector("p");out.innerHTML=html;ta.value="";ta.style.display="none";tip.style.display="none";
+// 통역·상담의 끝 시각이 시작보다 빠르거나 5시간이 넘으면 맞는지 묻습니다. 이 화면에서 고칠 때마다 다시 봅니다. 등록을 막지는 않습니다.
+window.__kslTime=function(){var tb=box.querySelector(".ksl-time");if(!tb)return;var o=(dk==="trans"||dk==="counsel")?read():{},mi=function(t){return +t.slice(0,2)*60+ +t.slice(3);},s=o.start?mi(o.start):0,e=o.end?mi(o.end):0,next=e<s,tot=next?1440-s+e:e-s;
+ var ask=o.start&&o.end&&s<1440&&e<1440&&(next||tot>300);
+ tb.style.cssText=ask?"background:#fde8e8;color:#8a1f1f;padding:8px;border-radius:8px;margin:6px 0":"";
+ var msg=ask?"<b>시각이 맞나요?</b> "+h(o.start)+" ~ "+(next?"다음 날 ":"")+h(o.end)+", 총 "+tot+"분입니다. "+(next?"종료 시각이 시작보다 빠릅니다.":"5시간이 넘습니다.")+" 틀렸으면 등록하기 전에 고치세요.":"";if(tb.innerHTML!==msg)tb.innerHTML=msg;};
+window.__kslTime();
+if(!F.__kslTimeOn){F.__kslTimeOn=true;["input","change"].forEach(function(n){F.addEventListener(n,function(ev){if(/_time_[12]$/.test(ev.target.name||""))window.__kslTime();});});}
 out.querySelector(".ksl-again").onclick=function(){ta.style.display="";tip.style.display="";ta.focus();box.scrollTop=0;};
 if(dk==="week"&&!(F.modify&&F.modify.value)&&window.fetch){var wend=new Date(d.date+"T00:00:00Z");wend.setUTCDate(wend.getUTCDate()+6);wend=wend.toISOString().slice(0,10);
  fetch("week_list.php?doc_type=C",{credentials:"same-origin"}).then(function(r){return r.text();}).then(function(t){
