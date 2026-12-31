@@ -1788,7 +1788,7 @@ function detailHTML(item){
   return '<h2 id="detail-h" class="detail-title" tabindex="-1"><span class="kind-mini kt-'+kindOf(r)+'">'+L.name+'</span> '+esc(isWeek(r) ? mmdd(r.date)+"("+weekday(r.date)+") 주 주간업무일지" : (isEdu(r) ? r.program : r.client) || r.place || L.name+" 기록")+(r.needsCorrection ? ' <span class="chip warn">수정 반영 필요</span></h2>' : ' <span class="chip '+r.status+'">'+STATUS[r.status]+'</span></h2>')+
     '<p class="muted">'+esc([r.owner && "작성 "+r.owner, item.dirty ? "아직 안 보냄" : "", r.updated && "수정 "+new Date(r.updated).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"short",timeStyle:"short"})].filter(Boolean).join(" · "))+'</p>'+
     (item.error ? '<p class="note">이 기록을 저장하지 못했습니다('+esc(item.error)+'). 관리자에게 알려 주세요.</p>' : "")+
-    (autoDone && autoDone.id === r.id && r.status === "done" && !r.needsCorrection ? '<div class="okbox"><b>‘등록’을 눌러 입력 완료로 표시했습니다.</b> 협회 목록에 이 건이 없으면 되돌리기를 누르세요.<div class="actions tight">'+(nextReady(r.id) ? '<button type="button" class="primary" id="go-next">다음 입력 대기 기록 보기</button>' : '<span>남은 입력 대기 기록이 없습니다.</span>')+'<button type="button" class="ghost" id="undo-auto">되돌리기</button></div></div>' : "")+
+    (autoDone && autoDone.id === r.id && r.status === "done" && !r.needsCorrection ? '<div class="okbox"><b>‘등록’을 눌러 입력 완료로 표시했습니다.</b> 협회 목록에 이 건이 없으면 되돌리기를 누르세요.'+(autoDone.edited ? '<p>협회 화면에서 고친 값을 앱에도 저장했습니다: '+esc(autoDone.edited)+'</p>' : "")+'<div class="actions tight">'+(nextReady(r.id) ? '<button type="button" class="primary" id="go-next">다음 입력 대기 기록 보기</button>' : '<span>남은 입력 대기 기록이 없습니다.</span>')+'<button type="button" class="ghost" id="undo-auto">되돌리기</button></div></div>' : "")+
     (r.needsCorrection ? '<p class="note">입력 완료 후 내용이 바뀌었습니다. 협회 시스템의 등록 건을 찾아 수정한 뒤 아래에서 수정 완료를 표시하세요.</p>' : "")+
     (miss.length ? '<p class="note">남은 항목: '+esc(miss.map(m => m[1]).join(", "))+'</p>' : "")+
     (warn.length ? '<p class="note">'+esc(warn.join(" · "))+'</p>' : "")+ pendNote +
@@ -1976,7 +1976,8 @@ const HELP = [
   ["pc", "협회 시스템에 등록하기", '<ol class="steps"><li>목록에서 <b>입력 대기</b> 기록을 누릅니다.</li>'+
     '<li><b>기록 복사하고 등록 화면 열기</b>를 누릅니다.</li>'+
     '<li>열린 협회 화면에서 즐겨찾기 <b>업무일지 채우기</b>를 누르고 <b>Ctrl+V</b>를 누릅니다.</li>'+
-    '<li>노란 칸을 확인하고, 의뢰인·참석자(수업은 수강인원)를 협회 화면에서 고릅니다.</li>'+
+    '<li>노란 칸을 확인합니다. 시각이나 내용이 틀렸으면 협회 화면에서 바로 고칩니다. 고친 값은 등록할 때 앱에도 저장됩니다.</li>'+
+    '<li>의뢰인·참석자(수업은 수강인원)를 협회 화면에서 고릅니다.</li>'+
     '<li><b>등록</b>을 직접 누릅니다. 앱이 대신 누르지 않습니다.</li>'+
     '<li>앱에서 <b>입력 완료</b>로 바뀌었는지 봅니다. <b>다음 입력 대기 기록 보기</b>를 누르면 이어서 할 수 있습니다.</li></ol>'],
   ["past", "협회에 있는 지난 기록 가져오기", '<p>앱을 쓰기 전에 등록한 수어교육·기타프로그램·주간업무일지를 가져와 새 기록을 쓸 때 참고합니다. 협회 시스템의 기록은 바뀌지 않습니다.</p>'+
@@ -2006,7 +2007,7 @@ const HELP = [
     '<li><b>그 단추가 보이지 않으면</b><br>브라우저 창을 크게 띄웁니다. 창이 좁으면 휴대폰 화면으로 바뀝니다.</li>'+
     '<li><b>등록했는데 입력 완료로 바뀌지 않으면</b><br>협회 목록에 있는지 확인하고 <b>등록 완료로 표시</b>를 누릅니다.</li>'+
     '<li><b>등록되지 않았는데 입력 완료로 나오면</b><br><b>되돌리기</b>나 <b>입력 대기로 되돌리기</b>를 누릅니다.</li></ul>'],
-  ["edit", "고치거나 지우고 싶어요", '<ul><li><b>고치기</b>: 목록에서 기록을 누르고 <b>수정</b>을 누릅니다. 작성 중인 기록은 휴대폰에서 누르면 바로 고칠 수 있습니다.</li>'+
+  ["edit", "고치거나 지우고 싶어요", '<ul><li><b>고치기</b>: 목록에서 기록을 누르고 <b>수정</b>을 누릅니다. 작성 중인 기록은 휴대폰에서 누르면 바로 고칠 수 있습니다. 협회 화면을 채운 뒤라면 등록하기 전에 거기서 고쳐도 됩니다. 이미 등록한 건은 앱과 협회 시스템에서 각각 고칩니다.</li>'+
     '<li><b>지우기</b>: 기록을 열고 맨 아래 <b>이 기록 삭제</b>를 누릅니다.</li>'+
     '<li><b>여러 건 지우기</b>: 목록에서 <b>입력 완료</b>를 누르고 <b>선택해서 삭제</b>를 누릅니다.</li></ul>'+
     '<p class="note">앱에서 지워도 협회 시스템에 등록한 기록은 그대로 남습니다. 지운 기록은 앱에서 되살릴 수 없고, 새 기록을 쓸 때 불러올 수도 없습니다.</p>'],
@@ -2101,12 +2102,31 @@ addEventListener("message", e => {
   const prev = {status: it.rec.status, needsCorrection: it.rec.needsCorrection};
   // 복사한 뒤에 내용이 바뀌었으면, 협회에는 바뀌기 전 내용이 등록된 것입니다.
   const changed = typeof d.sig === "string" && d.sig !== contentSig(it.rec);
+  const edits = formEdits(it.rec, d.edits), edited = Object.keys(edits).map(k => LABEL[k] || k).join(", ");
+  if (edited) commit(it, edits);
   commit(it, {status:"done", needsCorrection:changed});
-  autoDone = {id: d.id, prev};
+  autoDone = {id: d.id, prev, edited};
   syncNow();
   if (view.name !== "edit") render(false);
-  toast((it.rec.client || it.rec.program || it.rec.place || "기록") + (changed ? " — 등록한 뒤 내용이 바뀌었습니다. 협회 시스템의 건도 고쳐 주세요." : " — ‘등록’을 눌러 입력 완료로 표시했습니다."));
+  toast((it.rec.client || it.rec.program || it.rec.place || "기록") + (changed ? " — 복사한 뒤 앱에서 내용이 바뀌었습니다. 협회 시스템의 건도 고쳐 주세요." : " — ‘등록’을 눌러 입력 완료로 표시했습니다."));
 });
+/* 협회 화면에서 채운 뒤 고친 값. 그사이 앱에서도 고친 항목은 덮어쓰지 않습니다. */
+function formEdits(r, edits){
+  const out = {}; if (!edits || typeof edits !== "object") return out;
+  const keys = isWeek(r) ? DAY_KEYS : ["date","start","end","place","program","content","result", ...(isEdu(r) ? ["group","aidTeacher", ...(r.kind === "program" ? ["etcType"] : [])] : ["division","request","method","area","targets", ...(isCounsel(r) ? ["consultType"] : [])])];
+  for (const k of keys) {
+    const x = Object.hasOwn(edits, k) ? edits[k] : null; if (!x || !same(x.from, r[k])) continue;
+    let to = x.to;
+    if (k === "targets") { if (!Array.isArray(to) || !to.every(v => optsFor(r, k).includes(v))) continue; }
+    else if (typeof to !== "string") continue;
+    else if (k === "date") { if (!weekday(to)) continue; }
+    else if (k === "start" || k === "end") { if (toMin(to) === null) continue; }
+    else if (["division","request","method","area","consultType","etcType"].includes(k)) { if (!optsFor(r, k).includes(to)) continue; }
+    else to = to.trim().slice(0, 5000);
+    if (!same(to, r[k])) out[k] = to;
+  }
+  return out;
+}
 /* 협회 지난 기록 → 앱의 '입력 완료' 기록(참고용). 같은 협회 기록은 두 번 들어오지 않습니다. */
 function importPast(list, e){
   if (!S.settings.name) return;

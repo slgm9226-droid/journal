@@ -125,6 +125,19 @@ pick("content_type",N+"영역",d.area);
 text("trans_content",d.content,P+"내용");
 text("trans_result",d.result,"결과",200);
 }
+// 채운 뒤 이 화면에서 고친 값을 ‘등록’할 때 앱에 알려 주기 위해, 채운 직후의 값을 기억해 둡니다.
+var read=(function(){
+ var v=function(n){var e=F.elements[n];return e&&typeof e.value==="string"?e.value:null;},hm=function(n){var a=v(n+"_time_1"),b=v(n+"_time_2");return /^\d{1,2}$/.test(a||"")&&/^\d{1,2}$/.test(b||"")?("0"+a).slice(-2)+":"+("0"+b).slice(-2):null;};
+ var on=function(n){return [].slice.call(F.querySelectorAll("[name='"+n+"']")).filter(function(e){return e.checked;}).map(lab);},one=function(n){var a=on(n);return a.length===1?a[0]:null;},day=function(n){var x=v(n);return x?x.trim().slice(0,10):null;};
+ return function(){var o={};
+  if(dk==="week"){for(var i=1;i<=7;i++)o["w"+i]=v("etc_content_"+i);return o;}
+  o.start=hm("start");o.end=hm("end");
+  if(isEduK){o.date=day("edu_dt");o.place=v("edu_place");o.program=v("lecture_nm");o.group=v("location_grp_nm");o.aidTeacher=v("aid_teacher_nm");o.content=v("edu_content");o.result=v("evaluation");if(dk==="program")o.etcType=one("etc_type");}
+  else{o.date=day("trans_dt");o.place=v("trans_place");o.program=v("program_nm");o.content=v("trans_content");o.result=v("trans_result");o.division=one("trans_support_type");o.request=one("req_type");o.method=one("trans_type");o.area=one("content_type");o.targets=on("person_type[]");if(dk==="counsel")o.consultType=one("job_yn");}
+  return o;};
+})();
+var filled=read();
+window.__kslEdits=function(){var now=read(),ed={};for(var k in now){if(now[k]===null||JSON.stringify(now[k])===JSON.stringify(filled[k]))continue;ed[k]={from:dk==="week"?((d.days&&d.days[k.slice(1)-1])||""):(d[k]||(k==="targets"?[]:"")),to:now[k]};}return ed;};
 var html="<p style='margin:8px 0;color:#11634d'><b>"+done.length+"개 항목을 채웠습니다.</b> 노란 칸을 확인하세요.</p>";
 if(warn.length)html+="<div style='background:#fff3d9;color:#674207;padding:8px;border-radius:8px;margin:6px 0'>"+warn.map(h).join("<br>")+"</div>";
 html+="<p style='margin:8px 0 4px'><b>직접 할 일</b></p><ol style='margin:0;padding-left:20px'>";
@@ -135,10 +148,11 @@ else if(!isEduK&&dk!=="week")html+="<li>앱에 참석 농인이 적혀 있지 �
 if(hn.length)html+="<li>"+(dk==="edu"?"수강인원":dk==="program"?"프로그램실인원":"참석인원(청인)")+" 선택: "+hn.map(function(n){return "<button type='button' class='ksl-person' data-kind='hearing' data-name='"+h(n)+"'>"+h(n)+"</button>";}).join(" ")+"</li>";
 todo.forEach(function(x){html+="<li>"+h(x)+"</li>";});
 var linked=false;try{linked=!!(window.opener&&!window.opener.closed);}catch(x){linked=false;}
+html+="<li>틀린 곳은 이 화면에서 바로 고쳐도 됩니다. "+(linked?"고친 값은 <b>등록</b>할 때 앱 기록에도 저장됩니다.":"고친 값은 앱에 저장되지 않으니 앱에서도 고쳐 주세요.")+"</li>";
 html+="<li>내용을 확인한 뒤 화면 아래 <b>등록</b>을 직접 누르세요.</li>"+(linked?"<li>등록되면 앱에 <b>입력 완료</b>가 자동으로 표시됩니다.</li>":"<li>앱으로 돌아가 <b>등록 완료로 표시</b>를 누르세요. (앱의 ‘등록 화면 열기’로 연 화면이면 자동으로 표시됩니다.)</li>")+"</ol>";
 window.__kslFillId=d.id;window.__kslFillKind=dk;window.__kslFillSig=d.sig;
 if(!F.__kslHooked){F.__kslHooked=true;
- var notify=function(){var id=window.__kslFillId;if(!id||window.__kslNotified===id)return;window.__kslNotified=id;try{if(window.opener&&!window.opener.closed)window.opener.postMessage({k:"ksl-registered",id:id,kind:window.__kslFillKind,sig:window.__kslFillSig},APP);}catch(x){}};
+ var notify=function(){var id=window.__kslFillId;if(!id||window.__kslNotified===id)return;window.__kslNotified=id;try{if(window.opener&&!window.opener.closed)window.opener.postMessage({k:"ksl-registered",id:id,kind:window.__kslFillKind,sig:window.__kslFillSig,edits:window.__kslEdits()},APP);}catch(x){}};
  // 제출이 실제로 진행되어 화면이 넘어갈 때 앱에 알립니다. 제출이 막히거나 응답이 없으면 알리지 않습니다.
  var sentAt=0,arm=function(){var tg=F.target;if(tg&&!/^_(self|top|parent)$/.test(tg))notify();else sentAt=Date.now();};
  window.addEventListener("pagehide",function(){if(sentAt&&Date.now()-sentAt<60000)notify();});
